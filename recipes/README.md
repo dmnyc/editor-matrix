@@ -77,6 +77,7 @@ already published with a colon in their title.
 | Reorder list items by dragging, by a grip at the row's start: dropped on a row's top half it lands before it, on the bottom half after it, with a line where it will land | ✅ also Move up, and the grip's arrow keys | ✅ | ❌ | ❌ |
 | A pasted list becomes items, bullets and numbers taken off ("1.5 tsp" and "350:" left alone) | ✅ | ? | ❌ | ❌ |
 | Categories suggested from `categories.json`: by season before typing, matches as you type | ✅ | ? | ❌ free text | ❌ free text |
+| Category box keeps Tab moving through the form (leaving an empty box does not rebuild it or steal focus to the top) | ✅ | ? | — | — |
 | Each category shown with its emoji | ✅ | ◐ 141 of 162 | ❌ | ❌ |
 | Your own category allowed beside the list | ✅ | ✅ | ✅ | ✅ |
 | A time that is only a number becomes minutes on leaving the box ("15" → "15 min"); "1 hr", "overnight" and servings are kept as typed | ✅ | ❌ | ? | ? |
@@ -86,11 +87,14 @@ already published with a colon in their title.
 | Each photo can carry a description (alt text), added from the picker or from the photo in the Preview, and published in its `imeta` tag | ✅ | ? | ? | ? |
 | Chef's notes: formatted paste becomes markdown; a pasted heading becomes a bold line | ✅ | ? | ? | ? |
 | Chef's notes: Cmd+B, Cmd+I, Cmd+K; Enter continues a list or quote | ✅ | ? | — touch; ? keyboard | — touch; ? keyboard |
+| Chef's notes: a dropped `.txt` or `.md` file (UTF-8, under 1 MB) loads as markdown where it was dropped; larger or non-text files are refused with a line saying so | ✅ | *planned* | — | — |
 | Plain paste (Cmd+Shift+V) | ✅ | ? | — | — |
 | Draft kept while writing, and offered back | ✅ | ? | ❌ none | ❌ none |
+| Deleting a saved draft asks first (two taps in the list, as notes do) | ✅ | *planned* | — | — |
 | Reopening returns to the recipe being written | ✅ | ? | ? | ? |
 | What is still needed before publishing, said in one line, joined as the interface language joins a list ("…, a photo and a category"; 、 in Japanese) | ✅ | ? | ◐ categories | ? |
 | Asks before replacing a recipe already published at the same address | ✅ | ? | ? | ? |
+| A link written `http://` in any field (source, notes, ingredients, directions) is offered Use https, switched in the form; the first Review with one left is held, naming the links, and a second press goes on | ✅ | *planned* | *planned* | *planned* |
 | A reply to a recipe is a NIP-22 comment (kind 1111): `A`, `E`, `K` 30023 and `P` for the recipe, `a`, `e`, `k` and `p` for the parent | ✅ | ? | ? | ? |
 
 Sidecar's code for each row: `longform.js` (the form, `markdownField`, `listEditor`,

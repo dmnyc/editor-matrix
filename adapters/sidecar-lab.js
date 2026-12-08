@@ -123,7 +123,7 @@ async function startSidecarLab({ lab, surface = 'compose', root = process.env.SI
       const { result } = await page.cdp('Runtime.evaluate', { expression: `document.querySelector('input[type=file][accept="image/*,video/*"]')` });
       if (!result || !result.objectId) throw new Error('no media input');
       await page.cdp('DOM.setFileInputFiles', { files: [abs], objectId: result.objectId });
-      // Uploaded once the attachment shows a URL rather than a progress bar.
+      // Ready once the attachment shows in the strip (note pictures stage locally and upload on Post).
       await waitFor(`!document.querySelector('.is-uploading') && !!document.querySelector('.compose-media img, .media-strip img, .compose-thumb img')`, 30000);
       await sleep(400);
     },

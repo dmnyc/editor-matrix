@@ -50,21 +50,42 @@ on; an app turns on what fits its use.
 - `emoji` [on]: the emoji picker (searchable, skin tones).
 - `gif` [off]: GIF search (needs a GIF provider).
 - `counter` [on]: the length meter.
-- `trackingTags` [on]: offers to strip tracking parameters from pasted links, never does it
-  unasked; the known-host list is shared data.
+- `trackingTags` [on]: offers to strip tracking parameters from links, never does it
+  unasked; the known-host list is shared data. The offer follows the text: a link edited or
+  typed away takes its offer with it.
+- `httpsOffer` [on]: a link written `http://` is offered a switch to https, in a quiet row under
+  the editor (after a paste, or a pause in typing), and switched where it was written, never
+  unasked. The first Post (or Review) with one still in the text is held: the row names the
+  links (three, then "and N more") and says a second press sends them as they are; a different
+  set of links is asked about again. Not inside code, and not for hosts with no https to switch
+  to: localhost, `.local`, `.internal`, `.lan`, `home.arpa`, bare IP addresses, one-word network
+  names, `.onion`, `.i2p`. With `trackingTags`, the two fixes take the same link in either order.
+- `dropTextFile` [on]: a `.txt` or `.md` file dropped on the editor loads its words where it was
+  dropped (plain text in notes, replies and comments; markdown in articles and recipe notes),
+  UTF-8 only and capped at 1 MB, refused with a line naming the file otherwise.
 
 **Media**
 - `media` [on]: attach images and video from files, paste or drop.
 - `mediaPipeline` [on]: what happens before upload: EXIF and location stripped, orientation
   corrected, HEIC refused with a reason, HDR handled (a pasted HDR image toned to standard
-  range), recompressed when large, video type, size and cover read.
+  range), pictures over 2048 px on their longest edge redrawn at 2048 when that comes out
+  smaller, large PNGs recompressed, video type, size and cover read.
 - `upload` [on]: Blossom first (the user's own servers), then the fallback, per-file timeouts
-  by size, the fallback announced, never silent.
-- `imeta` [on]: NIP-92 tags (dimensions, type, size), alt text.
+  by size, the fallback announced, never silent. Note pictures stay in the browser's local
+  store until the draft leaves it: Post (before the review countdown starts, as the account
+  posting then), Save to relays, or one picture early from its row ("Upload media now"). Each
+  upload fills its slot in place in strip order; a partial failure keeps the slots that went
+  up, and a missing staged file stops Post so a note never goes out without an attached
+  picture. Videos (and media in articles and recipes) still upload when added.
+- `imeta` [on]: NIP-92 tags on every uploaded picture and video (`url`, `m`, `x`, `dim`), plus
+  `alt` when described.
 - `altText` [on]: the alt-text editor per attachment.
 - `strip` [on]: attachments shown as a strip beside the text, not in it; **the strip is the
   order** they are published in; drag to reorder; pictures and quotes in their own blocks.
-- `urlDrawer` [on]: each attachment's link, copyable with a check, under the strip.
+- `urlDrawer` [on]: each attachment's link, copyable with a check, under the strip. A staged
+  picture shows its file name with an early "Upload media now" button, reads "Uploading…"
+  while it goes (on the folded attachments line too, with stripes on its thumbnail), and
+  switches to its copyable link when it lands.
 - `attachOffer` [on]: a media URL pasted on its own line is offered as an attachment (cut from
   the text only when it sits on a boundary); never done unasked.
 - `lightbox` [on]: attachments open full size.
@@ -75,8 +96,11 @@ on; an app turns on what fits its use.
 - `linkCards` [off]: previews of pasted links (fetches the page).
 
 **Kinds and modes**
-- `replies` [on]: reply threading tags (NIP-10 for notes, NIP-22 for comments).
-- `polls` [off]: poll editor and tags.
+- `replies` [on]: reply threading tags (NIP-10 for notes, NIP-22 for comments), carrying relay
+  hints and author pubkeys on root and parent tags; the reply header links the note being
+  answered to its thread in the posting account's client.
+- `polls` [off]: poll editor and tags, kept in its own draft slot separate from the note
+  draft so switching between Note and Poll never mixes them.
 - `longform` [off]: articles (kind 30023) with Write and Preview. A picture pasted, dropped or
   picked goes into the body as GitHub does: an `![Uploading name…]()` line while it uploads,
   replaced by `![](url)` when it lands, in a paragraph of its own (blank lines around it), and
@@ -86,14 +110,20 @@ on; an app turns on what fits its use.
 - `recipes` [off]: the Zap Cooking recipe form and its markdown sections and tags.
 
 **Before and after sending**
+- `accountPicker` [off]: choose which of the user's accounts posts (note, reply, comment,
+  full-page composer), failing closed on account mismatch and keeping the chosen account across
+  a Note/Poll switch.
 - `drafts` [on]: autosave locally; reopen exactly as written; a set-aside note when a quote
-  interrupts; the saved-drafts list.
+  interrupts; a separate draft slot for polls; the saved-drafts list, asking twice before
+  deleting any draft (notes, polls, articles, recipes).
 - `relayDrafts` [off]: NIP-37 drafts on the user's private relays, explicit, never automatic.
 - `pow` [off]: proof of work, cancellable.
-- `sendDelay` [on]: the review countdown before an irreversible publish (notes; articles and
+- `sendDelay` [on]: the review countdown before an irreversible publish (notes; staged pictures
+  upload before the countdown starts so the review shows the links it will carry; articles and
   recipes always review without one).
 - `duplicateGuard` [on]: the same note twice in a row is caught.
-- `relayReport` [on]: which relays took the note, which refused, and why, in words.
+- `relayReport` [on]: which relays took the note, which refused, and why, in words, plus "Check
+  my note" to ask each relay directly whether it serves the published event back.
 - `clientTag` [option]: the app's own `client` tag, off when the user says so.
 
 ## Conformance

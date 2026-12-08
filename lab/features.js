@@ -86,7 +86,8 @@ const FEATURES = [
         check('the picture\'s URL is in the text', up && ev.content.includes(up.url), ev.content),
         advise('an imeta tag for it (NIP-92), from what the server answered', up && field('url') === up.url, JSON.stringify(imeta)),
         advise('imeta names its type', field('m') === 'image/png', field('m')),
-        advise('imeta carries its hash', up && field('x') === up.sha256, field('x'))];
+        advise('imeta carries its hash', up && field('x') === up.sha256, field('x')),
+        advise('imeta gives its size', field('dim') === '40x30', field('dim'))];
     } },
   { id: 'note-image-alt', group: 'note', title: 'A picture with a description', needs: ['attach', 'alt'],
     steps: [['open', 'note'], ['type', 'Described'], ['attach', 'orange.png'], ['alt', 'An orange square'], ['publish']], kind: 1,
@@ -111,16 +112,26 @@ const FEATURES = [
   // ---- replies ----
   { id: 'reply-note', group: 'reply', title: 'A reply to a note (NIP-10)', needs: ['reply'], seed: [['note', () => ({ kind: 1, tags: [], content: 'A note to answer' }), 'bea']],
     steps: [['reply', 'note'], ['type', 'A reply'], ['publish']], kind: 1,
-    expect: (ev, ctx) => [check('kind 1, as the note it answers', ev.kind === 1),
-      check('an e tag for the note, marked root', ev.tags.some((t) => t[0] === 'e' && t[1] === ctx.refs.note.id && t[3] === 'root'), JSON.stringify(tagsOf(ev, 'e'))),
-      check('a p tag for its author', has(ev, 'p', ctx.people.bea))] },
+    expect: (ev, ctx) => {
+      const root = ev.tags.find((t) => t[0] === 'e' && t[1] === ctx.refs.note.id && t[3] === 'root');
+      return [check('kind 1, as the note it answers', ev.kind === 1),
+        check('an e tag for the note, marked root', !!root, JSON.stringify(tagsOf(ev, 'e'))),
+        advise('the root e tag carries a relay hint', !!(root && /^wss:\/\//.test(root[2] || '')), JSON.stringify(root)),
+        advise('the root e tag carries the author pubkey', !!(root && root[4] === ctx.people.bea), JSON.stringify(root)),
+        check('a p tag for its author', has(ev, 'p', ctx.people.bea))];
+    } },
   { id: 'reply-nested', group: 'reply', title: 'A reply to a reply keeps the thread\'s root', needs: ['reply'],
     seed: [['root', () => ({ kind: 1, tags: [], content: 'The thread starts here' }), 'bea'],
       ['mid', (r) => ({ kind: 1, tags: [['e', r.root.id, '', 'root'], ['p', r.root.pubkey]], content: 'A reply in the thread' }), 'cal']],
     steps: [['reply', 'mid'], ['type', 'Deeper'], ['publish']], kind: 1,
-    expect: (ev, ctx) => [check('root marked root', ev.tags.some((t) => t[0] === 'e' && t[1] === ctx.refs.root.id && t[3] === 'root'), JSON.stringify(tagsOf(ev, 'e'))),
-      check('parent marked reply', ev.tags.some((t) => t[0] === 'e' && t[1] === ctx.refs.mid.id && t[3] === 'reply')),
-      check('both authors tagged', has(ev, 'p', ctx.people.bea) && has(ev, 'p', ctx.people.cal))] },
+    expect: (ev, ctx) => {
+      const reply = ev.tags.find((t) => t[0] === 'e' && t[1] === ctx.refs.mid.id && t[3] === 'reply');
+      return [check('root marked root', ev.tags.some((t) => t[0] === 'e' && t[1] === ctx.refs.root.id && t[3] === 'root'), JSON.stringify(tagsOf(ev, 'e'))),
+        check('parent marked reply', !!reply, JSON.stringify(tagsOf(ev, 'e'))),
+        advise('the reply e tag carries a relay hint', !!(reply && /^wss:\/\//.test(reply[2] || '')), JSON.stringify(reply)),
+        advise('the reply e tag carries the parent author pubkey', !!(reply && reply[4] === ctx.people.cal), JSON.stringify(reply)),
+        check('both authors tagged', has(ev, 'p', ctx.people.bea) && has(ev, 'p', ctx.people.cal))];
+    } },
   { id: 'reply-comment', group: 'reply', title: 'A reply to a comment is a comment (NIP-22)', needs: ['reply'],
     seed: [['article', () => ({ kind: 30023, tags: [['d', 'lab-essay'], ['title', 'An essay']], content: 'Long form.' }), 'bea'],
       ['comment', (r) => ({ kind: 1111, tags: [['A', `30023:${r.article.pubkey}:lab-essay`], ['E', r.article.id, '', r.article.pubkey], ['K', '30023'], ['P', r.article.pubkey],
