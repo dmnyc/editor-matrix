@@ -12,6 +12,9 @@ to say so.
 |---|---|---|---|---|
 | [The caret goes back to the first line when everything is deleted](#the-caret-after-deleting-everything) | ✅ | ? | — native placeholder | — native placeholder |
 | [Pasted HTML paragraphs keep their blank line](#pasted-html-paragraphs) (case `rich-html-only-paragraphs`) | ✅ | ? | ? | ? |
+| [A contenteditable serializer reads only visible lines](#reading-only-visible-lines) (cases `shift-enter-then-enter`, `paste-trailing-newline-*`) | ✅ | ? | — native text view | — native text view |
+| [Cutting a pasted media URL drops its empty line](#cutting-a-pasted-media-url) | ✅ | ? | ? | ? |
+| [A failed link preview keeps the space after the link](#a-failed-link-preview-keeps-whitespace) | ✅ | ? | ? | ? |
 | [A comment names its root's kind](#a-comments-root-kind) | ✅ | ? | ? | ? |
 | [A reply to anything but a note is a comment](#replies-to-articles-and-recipes) (lab `reply-article`) | ✅ | ? | ? | ? |
 | [A hashtag is a t tag](#hashtags) (lab `note-hashtag`) | ✅ | ? | ? | ? |
@@ -50,6 +53,74 @@ line between them: `<p>one</p><p>two</p>` is `one\n\ntwo`, as the browser's own 
 it reads. A line break inside a paragraph stays one line break. The cases
 `rich-html-only-paragraphs` and `rich-html-only-line-break` run it. A bare editor fails the
 first too, so this is browser behavior an app has to handle; Sidecar handles it now.
+
+## Reading only visible lines
+
+A `contenteditable` DOM often holds nodes that draw nothing on screen or end a line in more
+than one way. Serializing them naively adds a blank line that was never visible in Write and
+first shows up in Preview or the published note.
+
+**The rules.**
+
+- **Empty blocks are not lines.** A `<div>` or `<p>` with no non-ZWSP text, no `<br>`, and no
+  pill has zero height on screen and must not emit a newline.
+- **A text node ending in `\n` already ended the line.** Firefox's `execCommand('insertText')`
+  can leave a literal `\n` at the end of a text node right before a `<div>`. Treat
+  `s.endsWith('\n')` as the start of a new line so the following block does not emit a second
+  break.
+- **Line-holding `<br>` walks through inline wrappers.** When deciding whether a `<br>` only
+  holds its line open, ignore empty inline/text siblings (zero-width spaces, empty `<span>`s)
+  and walk up through inline wrappers to the enclosing block (`<div>`, `<p>`, or the editor
+  root), so `<div>Hello<br><span></span></div><div>World</div>` and `one<span><br></span>two`
+  serialize to the breaks drawn on screen.
+
+**Check.** The cases `shift-enter-then-enter`, `paste-trailing-newline-then-type`,
+`paste-trailing-newline-then-enter`, and `paste-trailing-newline-before-line` cover the
+keyboard and clipboard paths; a bare `contenteditable` fails them in Chrome (and two of them
+in Firefox). Sidecar's `test/composer-line-breaks.browser.test.js` also tests the DOM shapes
+directly.
+
+**Where it stands.** Sidecar handles all three in `serializeEditor` (`composer-core.js`,
+`fix/paste-link-newline`).
+
+## Cutting a pasted media URL
+
+When a composer offers to turn a pasted image or video URL into an attachment (`attachOffer`),
+cutting only the URL characters out of its text node leaves the line wrapper behind: an empty
+`<div></div>` (zero height in Write, serialized as a blank line in Preview) or a leftover
+`<br>` in a `<br>`-hydrated draft.
+
+**The rule.** When the removed URL stood alone on its line (no other real text or pills between
+surrounding `<br>`s or block boundaries), remove the empty slot, one surrounding `<br>`
+(keeping a lone `<br>` inside a non-editor `<div>`/`<p>` so a blank line above the URL stays
+intact), and any now-empty enclosing `<div>`/`<p>` blocks inside the editor. If the URL
+shared its line with other words, remove only the URL text and leave the line.
+
+**Check.** Type `first`, press Enter, paste an image URL, press Enter, type `third`, then
+click "Attach this image": Write, Preview, and the published note must hold `first\nthird`,
+not `first\n\nthird`. Check the URL on the last line and inside a restored draft too.
+Sidecar's `test/composer-line-breaks.browser.test.js` runs it in Chrome and Firefox.
+
+**Where it stands.** Sidecar cleans up the empty block and `<br>` in `removeUrlFromEditor`
+(`composer-core.js`, `fix/paste-link-newline`).
+
+## A failed link preview keeps whitespace
+
+In a `white-space: pre-wrap` preview, inserting a block link-card placeholder after a URL
+trims the leading whitespace that follows the link so the card does not get a double gap. If
+the metadata lookup returns nothing and the placeholder is simply removed, that trimmed space
+or line break disappears (`https://example.comnext`).
+
+**The rule.** Save the leading whitespace trimmed after a block link-card placeholder (clearing
+it if another block follows immediately), and restore it as a text node when the lookup misses
+and the placeholder is removed with a following sibling.
+
+**Check.** Preview `https://example.com\nnext` and `https://example.com next` with link
+cards on and a missing OG response: the line break or space before `next` must remain.
+Sidecar's `test/composer-line-breaks.browser.test.js` runs it.
+
+**Where it stands.** Sidecar tracks `_trimmedLead` in `renderNotePreview` and restores it in
+`renderLinkCard` (`composer-core.js`, `fix/paste-link-newline`).
 
 ## A comment's root kind
 

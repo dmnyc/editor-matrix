@@ -87,13 +87,15 @@ on; an app turns on what fits its use.
   while it goes (on the folded attachments line too, with stripes on its thumbnail), and
   switches to its copyable link when it lands.
 - `attachOffer` [on]: a media URL pasted on its own line is offered as an attachment (cut from
-  the text only when it sits on a boundary); never done unasked.
+  the text only when it sits on a boundary, dropping the empty line or block it stood on so no
+  blank line is left behind); never done unasked.
 - `lightbox` [on]: attachments open full size.
 
 **Notes inside notes**
 - `quotes` [on]: a pasted note reference becomes a quote block under the text, looked up and
   shown; a quote not found goes back to the text with a reason; quote placement in the strip.
-- `linkCards` [off]: previews of pasted links (fetches the page).
+- `linkCards` [off]: previews of pasted links (fetches the page; if the lookup misses, any
+  space or line break trimmed after the link for the card placeholder is restored).
 
 **Kinds and modes**
 - `replies` [on]: reply threading tags (NIP-10 for notes, NIP-22 for comments), carrying relay

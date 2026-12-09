@@ -190,6 +190,30 @@
   "text": "ab\nc‸"
  },
  {
+  "id": "shift-enter-then-enter",
+  "group": "whitespace",
+  "steps": [
+   [
+    "type",
+    "one"
+   ],
+   [
+    "key",
+    "ShiftEnter"
+   ],
+   [
+    "key",
+    "Enter"
+   ],
+   [
+    "type",
+    "two"
+   ]
+  ],
+  "text": "one\n\ntwo‸",
+  "why": "Shift+Enter followed by Enter is one blank line, not two"
+ },
+ {
   "id": "shift-enter-first",
   "group": "whitespace",
   "steps": [
@@ -2051,6 +2075,89 @@
    ]
   ],
   "text": "one\n‸"
+ },
+ {
+  "id": "paste-trailing-newline-then-type",
+  "group": "paste",
+  "needs": [
+   "paste"
+  ],
+  "steps": [
+   [
+    "paste",
+    {
+     "text": "one\n"
+    }
+   ],
+   [
+    "type",
+    "two"
+   ]
+  ],
+  "text": "one\ntwo‸",
+  "why": "typing after a pasted trailing newline lands on the next line, not two lines down"
+ },
+ {
+  "id": "paste-trailing-newline-then-enter",
+  "group": "paste",
+  "needs": [
+   "paste"
+  ],
+  "steps": [
+   [
+    "paste",
+    {
+     "text": "one\n"
+    }
+   ],
+   [
+    "key",
+    "Enter"
+   ],
+   [
+    "type",
+    "two"
+   ]
+  ],
+  "text": "one\n\ntwo‸",
+  "why": "Enter after a pasted trailing newline adds one blank line, not two"
+ },
+ {
+  "id": "paste-trailing-newline-before-line",
+  "group": "paste",
+  "needs": [
+   "paste"
+  ],
+  "steps": [
+   [
+    "type",
+    "one"
+   ],
+   [
+    "key",
+    "Enter"
+   ],
+   [
+    "type",
+    "two"
+   ],
+   [
+    "move",
+    "docStart"
+   ],
+   [
+    "move",
+    "lineEnd"
+   ],
+   [
+    "paste",
+    {
+     "text": " https://example.com\n"
+    }
+   ]
+  ],
+  "text": "one https://example.com\n‸\ntwo",
+  "why": "pasting a link with a trailing newline before an existing line inserts one break, not two"
  },
  {
   "id": "paste-leading-newline",
