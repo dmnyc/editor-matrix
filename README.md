@@ -76,6 +76,13 @@ adding an app, including native runners.
 through every feature against a local relay and Blossom server of its own, checks each signed
 event against the NIPs and the recipe fixtures, and writes down every event it signed.
 
+## Memeify
+
+[docs/memeify-spec.md](docs/memeify-spec.md) specifies the client-side meme caption, crop, and
+rotate editor for staged local images (including animated local GIFs): eligibility,
+non-destructive storage, state schema, crop guardrails, snap guides, bundled fonts, and
+conformance checks.
+
 ## Findings the cases cannot run
 
 [docs/composer-findings.md](docs/composer-findings.md) lists what a case cannot check, such as where the caret is

@@ -90,6 +90,12 @@ on; an app turns on what fits its use.
   the text only when it sits on a boundary, dropping the empty line or block it stood on so no
   blank line is left behind); never done unasked.
 - `lightbox` [on]: attachments open full size.
+- `memeify` [off]: client-side meme caption, crop, and rotate editor for staged local images
+  (JPEG, PNG, WebP, and animated local GIFs; remote GIF-picker URLs excluded). Runs non-destructively
+  against `originalBlob` in local storage before upload, supports up to 5 caption boxes with
+  magnetic alignment guides, 9 bundled local fonts, expandable crop presets with automatic
+  size-restriction disabling, and a subtle corner watermark only when caption text is present.
+  See [docs/memeify-spec.md](memeify-spec.md).
 
 **Notes inside notes**
 - `quotes` [on]: a pasted note reference becomes a quote block under the text, looked up and

@@ -23,6 +23,7 @@ to say so.
 | [A relay draft is decrypted once per version](#a-relay-draft-is-decrypted-once) | ❌ every live draft, every read | ✅ | ? | ? |
 | [Each file uploading holds its place in the strip](#uploads-hold-their-place) | ◐ pictures in place; videos on the add button | ✅ | ? | ? |
 | [Note pictures wait for the post](#note-pictures-wait-for-the-post) | ✅ | ? | ? | ? |
+| [Memeify edits staged images before upload](#memeify-edits-staged-images-before-upload) ([spec](memeify-spec.md)) | ✅ | ❌ | ? | ? |
 | [The client tag names a handler](#the-client-tag-names-a-handler) | — no handler published | ✅ | ? | ? |
 | [A note and a poll are separate drafts](#a-note-and-a-poll-are-separate-drafts) | ✅ | ✅ | ? | ? |
 | [A scheduled note is signed for its time](#scheduling) (unplanned for Sidecar) | — not planned | ✅ | ? | ? |
@@ -233,6 +234,40 @@ starts, and the note publishes with its URL and `imeta` tag. Sidecar's
 shared by the panel and the full-size composer; `stageMedia`, `finalizeMedia`,
 `uploadStagedNow` in `composer-core.js`). Videos and media outside notes (articles, recipes,
 profile pictures and banners) still upload when added.
+
+## Memeify edits staged images before upload
+
+Adding meme text, cropping, or rotating a picture works best while the picture is still staged
+locally in browser storage — before it hits Blossom and gets an immutable hash and URL.
+
+**The rules.**
+
+- **Staged local images only.** Show the editor entry point only on staged local JPEG, PNG,
+  WebP, and GIF slots (`localId && !url && !isVideo && !quote`). Never show it on remote GIF
+  picker URLs (they already have captions and a remote URL), videos, or already-uploaded slots.
+- **Non-destructive until publish.** Keep `originalBlob` and structured state (`rotate`,
+  `crop`, up to 5 `boxes`) beside the rendered `blob` in IndexedDB. Reopening always edits the
+  untouched original so text never double-bakes and GIFs never compound quantization loss.
+- **Guardrails enforced upfront.** Refuse images smaller than 200 × 200 px; pre-fit a valid
+  centered 3:1 or 1:3 crop when an image exceeds 3:1; grey out and disable any fixed-ratio crop
+  preset that cannot fit at `>= 200 px` on both sides (and disable the `…` extra-presets
+  toggle if none of its presets fit).
+- **Animated local GIFs stay animated.** Decode and re-encode GIF89a frames client-side (capped
+  at 640 px and 200 frames), baking crop, rotation, and caption boxes onto every frame.
+- **Watermark only on captioned memes.** Plain crop/rotate edits with no caption text stay
+  watermark-free.
+
+Full contract, constants, state schema, and font list: [docs/memeify-spec.md](memeify-spec.md).
+
+**Check.** Stage a local photo, open Memeify, add a caption and crop, apply, reopen (still edits
+clean original), reset (restores original), then edit again and post: Blossom receives the
+rendered blob with updated `imeta` dimensions. Repeat with a small image (confirm unusable crop
+presets are disabled) and a local animated GIF (confirm output remains animated `image/gif`).
+Sidecar's `test/memeify.test.js` and `test/memeify.browser.test.js` run it.
+
+**Where it stands.** Sidecar ships it in `memeify.js`, wired into `composer-core.js`,
+`compose.js`, and `sidepanel.js`. Zap Cooking's monocomposer does not ship it yet (depends
+first on adopting Sidecar's staged-media store).
 
 ## The client tag names a handler
 
