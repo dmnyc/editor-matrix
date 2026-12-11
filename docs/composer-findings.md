@@ -13,6 +13,7 @@ to say so.
 | [The caret goes back to the first line when everything is deleted](#the-caret-after-deleting-everything) | ✅ | ? | — native placeholder | — native placeholder |
 | [Pasted HTML paragraphs keep their blank line](#pasted-html-paragraphs) (case `rich-html-only-paragraphs`) | ✅ | ? | ? | ? |
 | [A contenteditable serializer reads only visible lines](#reading-only-visible-lines) (cases `shift-enter-then-enter`, `paste-trailing-newline-*`) | ✅ | ? | — native text view | — native text view |
+| [Forward Delete above a mention pill joins the lines and keeps the pill](#forward-delete-above-a-mention-pill) | ✅ | ? | — native text view | — native text view |
 | [Cutting a pasted media URL drops its empty line](#cutting-a-pasted-media-url) | ✅ | ? | ? | ? |
 | [A failed link preview keeps the space after the link](#a-failed-link-preview-keeps-whitespace) | ✅ | ? | ? | ? |
 | [A comment names its root's kind](#a-comments-root-kind) | ✅ | ? | ? | ? |
@@ -83,6 +84,56 @@ directly.
 
 **Where it stands.** Sidecar handles all three in `serializeEditor` (`composer-core.js`,
 `fix/paste-link-newline`).
+
+## Forward Delete above a mention pill
+
+When a line starts with a non-editable mention pill (`@derekross word`) and the caret sits on
+the line above it (either at the end of text or on an empty line), pressing `Delete` (forward
+delete, or `Ctrl+D` on macOS) must pull the pill line up right after the caret
+(`above‸@derekross word`). Instead, browsers swallowed the mention pill along with the line
+break, leaving only the next word (`above‸ word`).
+
+**Why.** Browsers encode line breaks in `contenteditable` in several ways — `<br>`, a literal
+`\n` inside a text node (from `Shift+Enter` or pasted text), sibling `<div>`/`<p>` blocks, or
+a mix of bare inline nodes and blocks — and Chrome can also wrap zero-width anchors in
+`<span style="background-color: rgba(0, 0, 0, 0);">\u200B</span>` after a block merge.
+Without a plain zero-width-space (`\u200B`) text anchor immediately before a pill after `<br>`,
+`\n`, or a block boundary, both Chrome and Firefox extend forward `Delete` across the break
+into the `contenteditable="false"` pill. Even *with* an anchor, Firefox eats the pill when
+joining a bare line with a `<div>` block (or a `<div>` block with a bare pill), and Chrome
+swallows a pill across a literal `\n` unless only the single `\n` character is deleted. In
+addition, mention autocomplete must not strip `\n` when trimming whitespace before an inserted
+pill, or `Shift+Enter` followed by `@mention` collapses onto the previous line.
+
+**The rule.**
+
+- **Anchor pills at every line start.** Keep a plain `\u200B` text node directly before any
+  mention pill at the start of the editor, after `<br>`, after a block element (`<div>`/`<p>`),
+  or after a text node ending in `\n`, ignoring empty inline/style-span wrappers. Never let
+  `\u200B` reach serialized or saved text.
+- **Delete only the line break across `<br>` or `\n`.** On forward `Delete` (and `Ctrl+D`) at
+  the end of a line directly before a pill-starting line — and symmetrically on `Backspace` at
+  the start of a pill line — ensure a plain `\u200B` anchor sits before the pill, then delete
+  only the `<br>` or the single `\n` character via `execCommand('delete')` so native undo
+  stays intact.
+- **Normalize mixed block joins before native merge.** When one side is a block (`<div>`/`<p>`)
+  and the other is bare text/pill (or a bare `<br>` sits above `<div>pill</div>`), wrap the
+  bare side into a sibling `<div>` with a plain `\u200B` text anchor before the pill, restore
+  the caret, and let native `Delete`/`Backspace` merge the two blocks cleanly in both Chrome
+  and Firefox.
+- **Preserve `\n` in autocomplete.** Trim only horizontal whitespace (`/[ \t\u00a0]+$/`) before
+  inserting a mention pill so `Shift+Enter` + `@name` stays on the new line.
+
+**Check.** Put the caret on the line above `@derekross word` (both at the end of a text line
+and on a blank line, across `<br>`, `Shift+Enter` / literal `\n`, `<div>` blocks, and mixed
+bare/block encodings) and press `Delete`: `@derekross word` moves up directly after the caret
+with the pill intact, and `Backspace` right in front of `@derekross` does the same. Sidecar's
+`test/mention-pill-line-start.browser.test.js` tests all of these shapes in both Chrome and
+Firefox (alongside `test/mention-pill-editing.browser.test.js`).
+
+**Where it stands.** Sidecar handles all of these in `composer-core.js` (`anchorPills`,
+`pillAhead`, `pillBehind`, `normalizeBlockJoinBeforePill`, `selectAcItem`, and the
+`Delete`/`Backspace` `keydown` handler).
 
 ## Cutting a pasted media URL
 
@@ -263,6 +314,12 @@ locally in browser storage — before it hits Blossom and gets an immutable hash
   (min `11 px`, uncapped, `600` weight) in logical output coordinates so the editor preview and
   exported file match identically, sampling the actual corner pixels (`luma >= 0.60`) to flip
   between light ink on dark corners and dark ink on bright/white corners.
+
+- **Accidental backdrop clicks never lose unapplied work.** Clicking outside the modal closes
+  only when nothing changed since open (and the pointer did not start inside the card). When
+  unapplied text, box style/position, crop, or rotation edits exist, clicking the backdrop
+  keeps the modal and editing state intact and shows a polite inline hint pointing to `Apply`
+  or `Cancel`; explicit `Cancel`, `×`, and `Escape` still close immediately.
 
 Full contract, constants, state schema, and font list: [docs/memeify-spec.md](memeify-spec.md).
 

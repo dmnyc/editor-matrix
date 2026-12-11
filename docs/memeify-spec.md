@@ -234,6 +234,18 @@ On the draft media entry (`draft.media[i]`):
   (`Text` and `Crop`), `Rotate` button, `Reset` (only when edited), `Download`, `Cancel`, and
   `Apply`. Restores focus to the triggering element on close and never mutates the underlying
   editor selection or draft text.
+  - **Accidental outside-click guard:** when the modal opens, capture a normalized baseline
+    snapshot of `{ rotate, crop, boxes }` (ignoring transient box `id`s). On backdrop
+    (`.meme-overlay`) clicks:
+    - Ignore clicks whose `pointerdown` started inside `.meme-modal` so dragging a text
+      selection or resize/crop handle onto the backdrop never closes the editor.
+    - If `hasUnsavedChanges(current, baseline)` is true (unapplied text, added/removed boxes,
+      font/ink/size/align/caps/width/position edits, crop, or rotation), keep the modal open
+      with all unapplied work and cursor position intact, and display a polite inline status
+      hint (`role="status"`, `aria-live="polite"`: *"Apply to keep your changes, or Cancel to
+      close."*) that clears automatically or on the next edit inside the modal.
+    - Clean backdrop clicks (no unsaved changes) and explicit `Cancel`, `×`, or `Escape`
+      still close immediately so the modal never traps the user.
 
 ## Conformance checks
 
@@ -242,9 +254,9 @@ Sidecar verifies Memeify with:
 - `test/memeify.test.js` — unit tests for geometry, rotation, crop normalization,
   `canFitCropPreset`, `autoCropForRatio`, box clamping, 5-box cap, snap guides, word wrap,
   state serialization/deserialization, GIF89a decode/encode round-trip, proportional watermark
-  scaling, adaptive light/dark corner sampling (`detectWatermarkTone`), and legibility guards.
+  scaling, adaptive light/dark corner sampling (`detectWatermarkTone`), `hasUnsavedChanges`, and legibility guards.
 - `test/memeify.browser.test.js` — end-to-end Chrome tests covering staged-only eligibility,
   non-destructive reopen from `originalBlob`, crop presets + disabled state on small images,
   expandable `More` presets, rotation + reciprocal preset mapping, magnetic snap guides + Alt
   bypass, 5-box cap, no spurious textarea scrollbar, animated GIF edit & export, reset,
-  editor/export watermark parity, and Blossom upload of the rendered meme with updated `imeta`.
+  editor/export watermark parity, accidental backdrop-click protection (unapplied edits + inside-to-outside pointer drag release), and Blossom upload of the rendered meme with updated `imeta`.
