@@ -254,20 +254,70 @@ locally in browser storage — before it hits Blossom and gets an immutable hash
   toggle if none of its presets fit).
 - **Animated local GIFs stay animated.** Decode and re-encode GIF89a frames client-side (capped
   at 640 px and 200 frames), baking crop, rotation, and caption boxes onto every frame.
-- **Watermark only on captioned memes.** Plain crop/rotate edits with no caption text stay
-  watermark-free.
+- **17 bundled local fonts and white-background visibility.** Zero external font requests;
+  new boxes inherit font, ink, size, alignment, and caps from the previous box (`w` resizable
+  in `[0.2, 0.96]`); inactive `.meme-box` dashed frames carry a subtle dark drop-shadow so they
+  stay visible over white-background images.
+- **Adaptive light/dark corner watermark on captioned memes only.** Plain crop/rotate edits
+  stay watermark-free. When caption text is present, draw the corner mark at `2.6%` of `minDim`
+  (min `11 px`, uncapped, `600` weight) in logical output coordinates so the editor preview and
+  exported file match identically, sampling the actual corner pixels (`luma >= 0.60`) to flip
+  between light ink on dark corners and dark ink on bright/white corners.
 
 Full contract, constants, state schema, and font list: [docs/memeify-spec.md](memeify-spec.md).
 
 **Check.** Stage a local photo, open Memeify, add a caption and crop, apply, reopen (still edits
 clean original), reset (restores original), then edit again and post: Blossom receives the
 rendered blob with updated `imeta` dimensions. Repeat with a small image (confirm unusable crop
-presets are disabled) and a local animated GIF (confirm output remains animated `image/gif`).
-Sidecar's `test/memeify.test.js` and `test/memeify.browser.test.js` run it.
+presets are disabled), a white-background image (confirm dark watermark ink and visible box
+outlines), and a local animated GIF (confirm output remains animated `image/gif`). Sidecar's
+`test/memeify.test.js` and `test/memeify.browser.test.js` run it.
 
 **Where it stands.** Sidecar ships it in `memeify.js`, wired into `composer-core.js`,
-`compose.js`, and `sidepanel.js`. Zap Cooking's monocomposer does not ship it yet (depends
-first on adopting Sidecar's staged-media store).
+`compose.js`, and `sidepanel.js`. Zap Cooking's monocomposer and WordsWithZaps do not ship it
+yet (depends on adopting the staged-media store).
+
+## Lightning invoices preview as interactive cards
+
+Pasting a BOLT11 invoice (`lnbc…`, `lntb…`, `lnbcrt…`, with optional `lightning:` or `nostr:`
+prefix) into a note should preview as the same interactive invoice card readers will see —
+amount, memo, expiry state, Copy, Pay pill, and inline QR — rather than a 250-character wall of
+bech32 text.
+
+**The rules.**
+
+- **URLs and code take precedence.** Append the BOLT11 token after URLs, fenced code, and
+  inline backticks so invoices inside code blocks or URLs stay code or URLs, and existing
+  capture-group indices stay intact.
+- **Validate before rendering; never drop content.** Verify the BIP-173 bech32 checksum and
+  structure (`7` timestamp words + `104` signature words + `6` checksum words). Invalid or
+  truncated matches fall back to raw inline text (`.ln-invalid`).
+- **Exact Zap Cooking card anatomy.** Header with filled bolt + "Lightning Invoice" + optional
+  "Expired" / "Paid ✓" badge; bold sat amount (or "Any amount", dimmed when expired); optional
+  decoded description; Copy (bare invoice without prefix), Pay pill (vivid but inert in
+  composer preview so you cannot pay your own draft; muted "Expired" when expired; live
+  Pay → Paying… → ✓ Paid when a pay callback is wired), and lazy uppercase `192 × 192` inline
+  QR toggle.
+- **Block spacing and context-strip budget.** Valid cards trim surrounding newlines via
+  `pushBlock` (and reset `white-space: normal` inside `pre-wrap` previews). In truncated reply
+  and quote strips (`maxLen`), valid cards render as fixed-size blocks rather than counting
+  250+ bech32 chars against `maxLen`; invalid fallbacks count as normal text.
+
+Full contract, regex, decoder details, and cross-app checklist:
+[docs/lightning-invoice-spec.md](lightning-invoice-spec.md).
+
+**Check.** Paste an active invoice (with `lightning:` prefix), an expired invoice, an
+amountless invoice, a 1-char-corrupted invoice, and an invoice inside a code fence into Preview:
+active and expired render cards, amountless shows "Any amount", corrupted shows raw inline text,
+fenced stays code, Copy puts the bare invoice on the clipboard, QR toggles a real uppercase QR
+with zero overflow at 320 px (dark, light, RTL). Sidecar's `test/lightning-invoice-preview.test.js`
+and `test/lightning-invoice-preview.browser.test.js` run it.
+
+**Where it stands.** Zap Cooking web ships the canonical `LightningInvoiceCard.svelte` via
+`NoteContent.svelte` (used in both feed and composer previews). Sidecar ships the matching
+pure-JS implementation (`decodeBolt11`, `bolt11Sats`, `lightningInvoiceEl`, `PREVIEW_RE` `m[5]`)
+in `composer-core.js`, `styles.css`, `compose.html`, and `sidepanel.html`. WordsWithZaps can
+port directly from [docs/lightning-invoice-spec.md](lightning-invoice-spec.md).
 
 ## The client tag names a handler
 

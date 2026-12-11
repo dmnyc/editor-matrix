@@ -6,8 +6,8 @@ never uploads anything just to edit it.
 
 Sidecar ships the reference implementation (`memeify.js`, wired into `composer-core.js`,
 `compose.js`, and `sidepanel.js`). Any composer built on the shared contract (including Zap
-Cooking's monocomposer) should follow these rules so editing, cropping, animation, and upload
-behave the same everywhere.
+Cooking's monocomposer and WordsWithZaps) should follow these rules so editing, cropping,
+animation, watermarks, and upload behave the same everywhere.
 
 ## Eligibility
 
@@ -60,13 +60,12 @@ On the draft media entry (`draft.media[i]`):
       "text": "GM NOSTR",
       "x": 0.5,
       "y": 0.86,
-      "width": 0.9,
+      "w": 0.92,
       "size": 0.095,
       "font": "oswald",
       "ink": "white",
       "align": "center",
-      "caps": true,
-      "outline": true
+      "caps": true
     }
   ]
 }
@@ -76,9 +75,19 @@ On the draft media entry (`draft.media[i]`):
 - `crop`: `null` (full frame) or `{ x, y, w, h }` normalized to `[0, 1]` in the **rotated**
   coordinate space. Full-frame crops (`x <= 0.001 && y <= 0.001 && w >= 0.999 && h >= 0.999`)
   normalize to `null`.
-- `boxes`: 0 to **5** caption boxes (`MAX_BOXES = 5`), coordinates `x, y` normalized to
-  `[0.04, 0.96]` of the **cropped** output canvas, `width` in `[0.25, 0.96]`, `size` in
-  `[0.04, 0.24]` (fraction of `min(imgW, imgH)`, default `0.095`, step `0.014`).
+- `boxes`: 0 to **5** caption boxes (`MAX_BOXES = 5`):
+  - `text`: capped at 400 characters.
+  - `x`, `y`: normalized to `[0.06, 0.94]` of the **cropped** output canvas.
+  - `w`: box wrap width normalized to `[0.2, 0.96]` (`MIN_WIDTH = 0.2`, `MAX_WIDTH = 0.96`,
+    `DEFAULT_WIDTH = 0.92`).
+  - `size`: font height as a fraction of `min(imgW, imgH)` in `[0.04, 0.24]`
+    (`DEFAULT_SIZE = 0.095`, `SIZE_STEP = 0.014`).
+  - `font`: id from `MEME_FONTS` (defaults to `oswald`).
+  - `ink`: id from `MEME_INKS` (defaults to `white`).
+  - `align`: `left`, `center`, or `right` (defaults to `center`).
+  - `caps`: boolean ALL CAPS transform (defaults to `true`).
+- New boxes added with `+ Text` inherit `size`, `font`, `ink`, `align`, and `caps` from the
+  previous box, so multi-caption memes stay visually cohesive without re-picking fonts or inks.
 - `hasMemeEdits(state)` is true iff any box has non-whitespace text, `crop` is non-null, or
   `rotate !== 0`. Applying with no edits behaves like Reset (clears edits and restores the
   original).
@@ -117,21 +126,30 @@ On the draft media entry (`draft.media[i]`):
   vertical border thickness so no spurious scrollbar appears on short captions) and caps at
   `82px` height with `overflow-y: auto` only beyond that.
 - **Alignment:** `left`, `center`, `right`.
-- **Toggles:** `AA` (ALL CAPS, default on) and `Outline` (contrasting stroke, default on).
+- **Caps toggle:** `AA` (ALL CAPS, default on). Every ink draws its contrasting outline stroke
+  automatically for legibility over photos.
 - **Inks (`MEME_INKS`):**
   - `white`: fill `#ffffff`, stroke `#000000`
   - `black`: fill `#111111`, stroke `#ffffff`
   - `yellow`: fill `#ffd83d`, stroke `#000000`
-- **Bundled local fonts (`MEME_FONTS` — zero external requests):**
-  1. `oswald` — Oswald (700)
-  2. `bangers` — Bangers (400)
-  3. `rowdies` — Rowdies (700)
-  4. `archivo` — Archivo (800)
-  5. `barlow-condensed` — Barlow Condensed (700)
-  6. `manrope` — Manrope (700)
-  7. `comic-neue` — Comic Neue (700)
-  8. `special-elite` — Special Elite (400)
-  9. `playfair` — Playfair Display (700)
+- **Bundled local fonts (`MEME_FONTS` — 17 faces, zero external requests):**
+  1. `oswald` — Oswald (`Oswald`, 700)
+  2. `bangers` — Bangers (`Bangers`, 400)
+  3. `rowdies` — Rowdies (`Rowdies`, 700)
+  4. `archivo` — Archivo (`Archivo`, 800)
+  5. `manrope` — Manrope (`Manrope`, 700)
+  6. `comic-neue` — Comic Neue (`Comic Neue`, 700)
+  7. `special-elite` — Special Elite (`Special Elite`, 400)
+  8. `fascinate` — Fascinate (`Fascinate`, 400)
+  9. `limelight` — Limelight (`Limelight`, 400)
+  10. `film-noir` — Film Noir (`Noto Serif Display Condensed`, 800)
+  11. `yuji-syuku` — Yuji Syuku (`Yuji Syuku`, 400)
+  12. `cinzel` — Cinzel (`Cinzel`, 700)
+  13. `im-fell` — IM FELL English (`IM FELL English SC`, 400)
+  14. `syncopate` — Syncopate (`Syncopate`, 700)
+  15. `nixie-gothic` — Nixie Gothic (`Nixie Gothic`, 400)
+  16. `fraunces` — Fraunces (`Fraunces`, 700)
+  17. `playfair` — Playfair Display (`Playfair Display`, 700)
 - **Word wrap:** wraps on whitespace using `ctx.measureText`, preserves explicit newlines, and
   splits unbroken tokens (URLs, CJK, long hashtags) by grapheme/character when wider than the
   box width.
@@ -140,17 +158,44 @@ On the draft media entry (`draft.media[i]`):
   (`SNAP_GUIDES_Y = [1/3, 0.5, 2/3]`) whenever within `8px` (`SNAP_THRESHOLD_PX = 8`). Draw
   subtle dashed guide lines while snapped. Holding **Alt / Option** bypasses snapping for free
   placement.
-- **Box width handles:** left and right edge handles on the selected box resize `width`
-  symmetrically within `[0.25, 0.96]`.
+- **Box chrome & resize handles:**
+  - Inactive `.meme-box` dashed white outlines carry a subtle dark drop-shadow
+    (`filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.55))`) so unselected caption frames remain
+    visible over white or bright-background images.
+  - Active box shows left and right edge handles to resize `w` symmetrically within `[0.2, 0.96]`,
+    a bottom-right circular scale handle (`.meme-box-scale`) to drag-scale `size`, and a
+    top-right `×` button to remove the box.
 
-## Watermark rule
+## Watermark rule and editor/export parity
 
-- When **any caption box contains non-whitespace text**, draw a subtle bottom-right watermark
-  (`WATERMARK_TEXT`, default `"sidecar.top"`; host apps may override with their own brand or
-  empty string) at `max(11, round(min(imgW, imgH) * 0.022))` px, low-contrast translucent ink
-  with a soft shadow so it reads cleanly on dark or light photos without distracting from the
-  image.
-- **Plain crop/rotate edits with no caption text stay watermark-free.**
+- **Captions only:** draw the bottom-right watermark (`WATERMARK_TEXT`, default `"sidecar.top"`;
+  host apps override with their own brand or empty string) **only when at least one caption box
+  contains non-whitespace text**. Plain crop/rotate edits stay watermark-free.
+- **Proportional sizing (`watermarkMetrics`):**
+  - Font size: `wmSize = Math.max(11, Math.round(minDim * 0.026))` (uncapped above 11 px so
+    high-res exports keep the exact same proportion as smaller canvases), weight `600`
+    (`Manrope` 600 preloaded alongside caption fonts in `ensureFontsLoaded`).
+  - Narrow-image safeguard: if `ctx.measureText(WATERMARK_TEXT).width` exceeds
+    `Math.max(48, imgW * 0.45)`, shrink proportionally down to a `9 px` floor.
+  - Insets: `insetX = Math.max(6, Math.round(minDim * 0.014))`,
+    `insetY = Math.max(5, Math.round(minDim * 0.011))`.
+  - Stroke halo: `lineWidth = Math.max(1.5, wmSize * 0.18)`.
+- **Editor/export coordinate parity:** the live stage preview canvas must draw in **logical
+  output dimensions** (`outW × outH`) via `ctx.setTransform(scale, 0, 0, scale, 0, 0)` rather
+  than in small CSS screen pixels. That guarantees the watermark and caption text occupy the
+  exact same percentage of the image in the editor pane and the exported file.
+- **Adaptive light/dark corner sampling (`detectWatermarkTone`):**
+  - Sample the actual rendered pixels behind the watermark's bottom-right bounding rect
+    (accounting for any active canvas transform `ctx.getTransform()` on scaled preview canvases).
+  - Compute alpha-weighted perceived sRGB luma (`0.299 R + 0.587 G + 0.114 B`, ignoring pixels
+    with alpha `< 0.15`).
+  - Switch at `WATERMARK_LIGHT_BG_LUMA = 0.60`:
+    - `light` (`luma < 0.60` or transparent): fill `rgba(255, 255, 255, 0.72)`, stroke
+      `rgba(0, 0, 0, 0.48)`.
+    - `dark` (`luma >= 0.60`, e.g., white-background memes or bright corners): fill
+      `rgba(0, 0, 0, 0.68)`, stroke `rgba(255, 255, 255, 0.68)`.
+  - For animated GIFs, resolve tone consistently (or pass `watermarkTone`) so the watermark
+    does not flicker between light and dark ink mid-loop.
 
 ## Rendering and animated local GIF support
 
@@ -196,9 +241,10 @@ Sidecar verifies Memeify with:
 
 - `test/memeify.test.js` — unit tests for geometry, rotation, crop normalization,
   `canFitCropPreset`, `autoCropForRatio`, box clamping, 5-box cap, snap guides, word wrap,
-  state serialization/deserialization, GIF89a decode/encode round-trip, and watermark logic.
+  state serialization/deserialization, GIF89a decode/encode round-trip, proportional watermark
+  scaling, adaptive light/dark corner sampling (`detectWatermarkTone`), and legibility guards.
 - `test/memeify.browser.test.js` — end-to-end Chrome tests covering staged-only eligibility,
   non-destructive reopen from `originalBlob`, crop presets + disabled state on small images,
   expandable `More` presets, rotation + reciprocal preset mapping, magnetic snap guides + Alt
   bypass, 5-box cap, no spurious textarea scrollbar, animated GIF edit & export, reset,
-  and Blossom upload of the rendered meme with updated `imeta`.
+  editor/export watermark parity, and Blossom upload of the rendered meme with updated `imeta`.
