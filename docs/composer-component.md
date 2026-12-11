@@ -95,7 +95,8 @@ on; an app turns on what fits its use.
   excluded). Runs non-destructively against `originalBlob` in local storage before upload,
   supports up to 5 caption boxes with magnetic alignment guides, 17 bundled local fonts,
   expandable crop presets with automatic size-restriction disabling, a composable `Size` mode
-  (dimension downscale, format/quality or GIF colors/Half FPS, live before/after byte readout),
+  (dimension downscale, format/quality or GIF colors/Half FPS, live before/after byte readout,
+  and `1×–8×` zoom/pan detail preview of the encoded output),
   clean watermark-free export, and guards backdrop clicks against discarding unapplied edits.
   See [docs/memeify-spec.md](memeify-spec.md).
 

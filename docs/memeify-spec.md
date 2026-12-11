@@ -197,6 +197,17 @@ On the draft media entry (`draft.media[i]`):
 - **Live file-size readout:** debounced cancellable background encode of the current composed
   state (including text, crop, and rotation) displays
   `W × H · FMT · orig → est (-X%)` with green/amber savings styling.
+- **Zoom & detail inspection (encoded output preview):** the Size stage renders the actual
+  decoded preview blob (`createImageBitmap` for static images, `decodeGif` for animated GIFs)
+  as each debounced estimate finishes (falling back to an immediate `outW × outH` render while
+  encoding), so zooming reveals real compression artifacts, downscaling, GIF palette
+  quantization, and Half FPS timing. Supports `1×` (`Fit`) through `8×` magnification via a
+  floating bottom-right `.meme-zoom-bar` (`−` / `Fit` or `N×` reset readout / `+`),
+  cursor-anchored wheel zoom, double-click toggle (`Fit` ↔ `3×`), pointer drag-to-pan
+  (normalized viewport coordinates stay locked on the same spot across preset/quality tweaks),
+  and keyboard shortcuts (`+`/`=`, `-`, `0`, arrow keys to pan while zoomed). Disables image
+  smoothing once magnified `>= 2×` past native output pixels so exact pixel edges and
+  compression blocks stay crisp; resets zoom on leaving the **Size** tab.
 - **Reopen mode:** opening an existing size-only edit (no caption text and no crop/rotate)
   opens directly in the **Size** tab.
 
@@ -269,12 +280,13 @@ Sidecar verifies Memeify with:
   `canFitCropPreset`, `autoCropForRatio`, box clamping, 5-box cap, snap guides, word wrap,
   state serialization/deserialization, GIF89a decode/encode round-trip (including 64-color palette
   quantization and `thinGifFrames`), `normalizeOutput` / `resolveOutputDimensions` / format & byte
-  helpers, watermark-free export, `hasUnsavedChanges`, and legibility guards.
+  helpers, Size zoom viewport helpers (`clampZoomViewport`, `zoomViewportAt`, `stepZoomLevel`,
+  `formatZoomLabel`), watermark-free export, `hasUnsavedChanges`, and legibility guards.
 - `test/memeify.browser.test.js` — end-to-end Chrome tests covering staged-only eligibility,
   non-destructive reopen from `originalBlob`, crop presets + disabled state on small images,
   expandable `More` presets, rotation + reciprocal preset mapping, magnetic snap guides + Alt
   bypass, 5-box cap, no spurious textarea scrollbar, animated GIF edit & export, reset,
   watermark-free export, composable `Size` tab (static resize/WebP/JPEG/PNG/quality + live byte
-  savings + size-only reopen + animated GIF downscale/colors/Half FPS), accidental backdrop-click
+  savings + zoom/pan detail inspection + size-only reopen + animated GIF downscale/colors/Half FPS), accidental backdrop-click
   protection (unapplied edits + inside-to-outside pointer drag release), and Blossom upload of
   the rendered meme with updated `imeta`.

@@ -313,7 +313,9 @@ locally in browser storage — before it hits Blossom and gets an immutable hash
   or linked `W × H` stored as aspect-invariant `maxEdge`), pick output format (`Auto`, `WebP`,
   `JPEG` with white matte for alpha, `PNG`) and quality (`30%–95%`) — or GIF palette size
   (`256`/`128`/`64`) and `Half FPS` — alongside Text and Crop & rotate, with a live debounced
-  before/after byte estimate. Captions render at final output resolution.
+  before/after byte estimate and `1×–8×` zoom/pan detail inspection of the actual encoded
+  output (floating zoom controls, wheel, double-click, drag-to-pan, and keyboard shortcuts).
+  Captions render at final output resolution.
 - **Watermark-free export.** Memeify never stamps a domain or brand watermark onto user
   uploads (captioned or not), avoiding both intrusive branding and brand-safety risk on
   decentralized relays.
@@ -330,7 +332,7 @@ Full contract, constants, state schema, and font list: [docs/memeify-spec.md](me
 clean original), reset (restores original), then edit again and post: Blossom receives the
 rendered blob with updated `imeta` dimensions. Repeat with a small image (confirm unusable crop
 presets are disabled), a `Size` resize + WebP/JPEG compression combined with caption and rotation (confirm live byte
-savings, crisp text at output dimensions, and watermark-free corners), and a local animated GIF
+savings, zoom/pan detail inspection of the encoded preview, crisp text at output dimensions, and watermark-free corners), and a local animated GIF
 (confirm output remains animated `image/gif`, including downscale + 64 colors + Half FPS). Sidecar's
 `test/memeify.test.js` and `test/memeify.browser.test.js` run it.
 
