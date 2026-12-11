@@ -197,7 +197,7 @@ On the draft media entry (`draft.media[i]`):
 - **Live file-size readout:** debounced cancellable background encode of the current composed
   state (including text, crop, and rotation) displays
   `W × H · FMT · orig → est (-X%)` with green/amber savings styling.
-- **Zoom & detail inspection (encoded output preview):** the Size stage renders the actual
+- **Zoom & detail inspection (full-artboard encoded output preview):** the Size stage spans the full `.meme-stage-outer` artboard area edge-to-edge (`.is-size-artboard`) so zooming expands the image across the entire artboard rather than clipping inside a tight fitted crop box. It renders the actual
   decoded preview blob (`createImageBitmap` for static images, `decodeGif` for animated GIFs)
   as each debounced estimate finishes (falling back to an immediate `outW × outH` render while
   encoding), so zooming reveals real compression artifacts, downscaling, GIF palette
@@ -280,7 +280,7 @@ Sidecar verifies Memeify with:
   `canFitCropPreset`, `autoCropForRatio`, box clamping, 5-box cap, snap guides, word wrap,
   state serialization/deserialization, GIF89a decode/encode round-trip (including 64-color palette
   quantization and `thinGifFrames`), `normalizeOutput` / `resolveOutputDimensions` / format & byte
-  helpers, Size zoom viewport helpers (`clampZoomViewport`, `zoomViewportAt`, `stepZoomLevel`,
+  helpers, Size zoom viewport helpers (`computeArtboardFit`, `clampZoomViewport`, `zoomViewportAt`, `stepZoomLevel`,
   `formatZoomLabel`), watermark-free export, `hasUnsavedChanges`, and legibility guards.
 - `test/memeify.browser.test.js` — end-to-end Chrome tests covering staged-only eligibility,
   non-destructive reopen from `originalBlob`, crop presets + disabled state on small images,
