@@ -15,6 +15,7 @@ It is used by:
   iOS ([zapcooking/zapcooking_ios](https://github.com/zapcooking/zapcooking_ios)) and
   Android ([zapcooking/zap_cooking_android](https://github.com/zapcooking/zap_cooking_android)):
   short notes, replies, long-form articles and recipes.
+- **WordsWithZaps**: Nostr note and game-sharing composer.
 - The standalone composer component and its mobile versions, as they are built: the cases
   are its conformance spec.
 
@@ -80,8 +81,16 @@ event against the NIPs and the recipe fixtures, and writes down every event it s
 
 [docs/memeify-spec.md](docs/memeify-spec.md) specifies the client-side meme caption, crop, and
 rotate editor for staged local images (including animated local GIFs): eligibility,
-non-destructive storage, state schema, crop guardrails, snap guides, bundled fonts, and
-conformance checks.
+non-destructive storage, state schema, crop guardrails, snap guides, 17 bundled fonts, adaptive
+light/dark corner watermark with editor/export parity, and conformance checks.
+
+## Lightning invoices
+
+[docs/lightning-invoice-spec.md](docs/lightning-invoice-spec.md) specifies BOLT11 Lightning
+invoice card rendering in composer previews and context strips (matching Zap Cooking web's
+`LightningInvoiceCard`): regex and code-block precedence, BIP-173 checksum validation and raw
+fallback, card layout, preview-inert Pay pill, lazy uppercase inline QR, and cross-app porting
+notes for Sidecar, Zap Cooking, and WordsWithZaps.
 
 ## Findings the cases cannot run
 

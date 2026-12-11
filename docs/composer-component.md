@@ -1,6 +1,6 @@
 # The composer component
 
-One composer, built once, used by Sidecar, Zap Cooking (web, iOS, Android) and any other Nostr
+One composer, built once, used by Sidecar, Zap Cooking (web, iOS, Android), WordsWithZaps and any other Nostr
 client. Every feature Sidecar's composer has is in it, each one an option an app turns on or
 off. editor-matrix is its conformance suite: the editing cases every build passes, and feature
 cases that run only when the feature is on.
@@ -93,8 +93,9 @@ on; an app turns on what fits its use.
 - `memeify` [off]: client-side meme caption, crop, and rotate editor for staged local images
   (JPEG, PNG, WebP, and animated local GIFs; remote GIF-picker URLs excluded). Runs non-destructively
   against `originalBlob` in local storage before upload, supports up to 5 caption boxes with
-  magnetic alignment guides, 9 bundled local fonts, expandable crop presets with automatic
-  size-restriction disabling, and a subtle corner watermark only when caption text is present.
+  magnetic alignment guides, 17 bundled local fonts, expandable crop presets with automatic
+  size-restriction disabling, and an adaptive light/dark corner watermark (`2.6%` uncapped
+  proportional scale with editor/export parity) only when caption text is present.
   See [docs/memeify-spec.md](memeify-spec.md).
 
 **Notes inside notes**
@@ -102,6 +103,13 @@ on; an app turns on what fits its use.
   shown; a quote not found goes back to the text with a reason; quote placement in the strip.
 - `linkCards` [off]: previews of pasted links (fetches the page; if the lookup misses, any
   space or line break trimmed after the link for the card placeholder is restored).
+- `lightningInvoices` [on]: renders valid BOLT11 Lightning invoices (`lnbc…`, `lntb…`,
+  `lnbcrt…`, with optional `lightning:` or `nostr:` prefix) in composer previews and context
+  strips as interactive invoice cards (matching Zap Cooking web: amount or "Any amount",
+  description, expiry badge, Copy, preview-inert Pay pill, and lazy uppercase inline QR).
+  Validates BIP-173 bech32 checksums and falls back to raw inline text on invalid matches;
+  URLs, fenced code, and inline backticks take precedence. See
+  [docs/lightning-invoice-spec.md](lightning-invoice-spec.md).
 
 **Kinds and modes**
 - `replies` [on]: reply threading tags (NIP-10 for notes, NIP-22 for comments), carrying relay
