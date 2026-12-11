@@ -44,7 +44,7 @@ Each line is an option, default in brackets for a plain note composer. Sidecar t
 on; an app turns on what fits its use.
 
 **Text**
-- `mentions` [on]: @ suggestions, pills, `nostr:` references in content, `p` tags.
+- `mentions` [on]: @ suggestions, pills (anchored across `<br>`, `\n`, and block boundaries so forward `Delete`/`Backspace` joins lines without deleting pills), `nostr:` references in content, `p` tags.
 - `bareRefs` [on]: a pasted `npub…`/`note1…` becomes a `nostr:` reference.
 - `codeBlocks` [on]: fenced code shown as a block, copyable.
 - `emoji` [on]: the emoji picker (searchable, skin tones).
@@ -95,7 +95,7 @@ on; an app turns on what fits its use.
   against `originalBlob` in local storage before upload, supports up to 5 caption boxes with
   magnetic alignment guides, 17 bundled local fonts, expandable crop presets with automatic
   size-restriction disabling, and an adaptive light/dark corner watermark (`2.6%` uncapped
-  proportional scale with editor/export parity) only when caption text is present.
+  proportional scale with editor/export parity) only when caption text is present, and guards backdrop clicks against discarding unapplied edits.
   See [docs/memeify-spec.md](memeify-spec.md).
 
 **Notes inside notes**
