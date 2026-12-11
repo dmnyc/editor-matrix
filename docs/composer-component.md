@@ -90,12 +90,13 @@ on; an app turns on what fits its use.
   the text only when it sits on a boundary, dropping the empty line or block it stood on so no
   blank line is left behind); never done unasked.
 - `lightbox` [on]: attachments open full size.
-- `memeify` [off]: client-side meme caption, crop, and rotate editor for staged local images
-  (JPEG, PNG, WebP, and animated local GIFs; remote GIF-picker URLs excluded). Runs non-destructively
-  against `originalBlob` in local storage before upload, supports up to 5 caption boxes with
-  magnetic alignment guides, 17 bundled local fonts, expandable crop presets with automatic
-  size-restriction disabling, and an adaptive light/dark corner watermark (`2.6%` uncapped
-  proportional scale with editor/export parity) only when caption text is present, and guards backdrop clicks against discarding unapplied edits.
+- `memeify` [off]: client-side meme caption, crop, rotate, and resize/compression editor for
+  staged local images (JPEG, PNG, WebP, and animated local GIFs; remote GIF-picker URLs
+  excluded). Runs non-destructively against `originalBlob` in local storage before upload,
+  supports up to 5 caption boxes with magnetic alignment guides, 17 bundled local fonts,
+  expandable crop presets with automatic size-restriction disabling, a composable `Size` mode
+  (dimension downscale, format/quality or GIF colors/Half FPS, live before/after byte readout),
+  clean watermark-free export, and guards backdrop clicks against discarding unapplied edits.
   See [docs/memeify-spec.md](memeify-spec.md).
 
 **Notes inside notes**

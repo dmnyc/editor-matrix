@@ -288,7 +288,7 @@ profile pictures and banners) still upload when added.
 
 ## Memeify edits staged images before upload
 
-Adding meme text, cropping, or rotating a picture works best while the picture is still staged
+Adding meme text, cropping, rotating, or resizing and compressing a picture works best while the picture is still staged
 locally in browser storage — before it hits Blossom and gets an immutable hash and URL.
 
 **The rules.**
@@ -297,7 +297,7 @@ locally in browser storage — before it hits Blossom and gets an immutable hash
   WebP, and GIF slots (`localId && !url && !isVideo && !quote`). Never show it on remote GIF
   picker URLs (they already have captions and a remote URL), videos, or already-uploaded slots.
 - **Non-destructive until publish.** Keep `originalBlob` and structured state (`rotate`,
-  `crop`, up to 5 `boxes`) beside the rendered `blob` in IndexedDB. Reopening always edits the
+  `crop`, `output`, up to 5 `boxes`) beside the rendered `blob` in IndexedDB. Reopening always edits the
   untouched original so text never double-bakes and GIFs never compound quantization loss.
 - **Guardrails enforced upfront.** Refuse images smaller than 200 × 200 px; pre-fit a valid
   centered 3:1 or 1:3 crop when an image exceeds 3:1; grey out and disable any fixed-ratio crop
@@ -309,15 +309,18 @@ locally in browser storage — before it hits Blossom and gets an immutable hash
   new boxes inherit font, ink, size, alignment, and caps from the previous box (`w` resizable
   in `[0.2, 0.96]`); inactive `.meme-box` dashed frames carry a subtle dark drop-shadow so they
   stay visible over white-background images.
-- **Adaptive light/dark corner watermark on captioned memes only.** Plain crop/rotate edits
-  stay watermark-free. When caption text is present, draw the corner mark at `2.6%` of `minDim`
-  (min `11 px`, uncapped, `600` weight) in logical output coordinates so the editor preview and
-  exported file match identically, sampling the actual corner pixels (`luma >= 0.60`) to flip
-  between light ink on dark corners and dark ink on bright/white corners.
+- **Composable resize & compression (`Size` tab).** Users can downscale dimensions (presets
+  or linked `W × H` stored as aspect-invariant `maxEdge`), pick output format (`Auto`, `WebP`,
+  `JPEG` with white matte for alpha, `PNG`) and quality (`30%–95%`) — or GIF palette size
+  (`256`/`128`/`64`) and `Half FPS` — alongside Text and Crop & rotate, with a live debounced
+  before/after byte estimate. Captions render at final output resolution.
+- **Watermark-free export.** Memeify never stamps a domain or brand watermark onto user
+  uploads (captioned or not), avoiding both intrusive branding and brand-safety risk on
+  decentralized relays.
 
 - **Accidental backdrop clicks never lose unapplied work.** Clicking outside the modal closes
   only when nothing changed since open (and the pointer did not start inside the card). When
-  unapplied text, box style/position, crop, or rotation edits exist, clicking the backdrop
+  unapplied text, box style/position, crop, rotation, or size/compression edits exist, clicking the backdrop
   keeps the modal and editing state intact and shows a polite inline hint pointing to `Apply`
   or `Cancel`; explicit `Cancel`, `×`, and `Escape` still close immediately.
 
@@ -326,8 +329,9 @@ Full contract, constants, state schema, and font list: [docs/memeify-spec.md](me
 **Check.** Stage a local photo, open Memeify, add a caption and crop, apply, reopen (still edits
 clean original), reset (restores original), then edit again and post: Blossom receives the
 rendered blob with updated `imeta` dimensions. Repeat with a small image (confirm unusable crop
-presets are disabled), a white-background image (confirm dark watermark ink and visible box
-outlines), and a local animated GIF (confirm output remains animated `image/gif`). Sidecar's
+presets are disabled), a `Size` resize + WebP/JPEG compression combined with caption and rotation (confirm live byte
+savings, crisp text at output dimensions, and watermark-free corners), and a local animated GIF
+(confirm output remains animated `image/gif`, including downscale + 64 colors + Half FPS). Sidecar's
 `test/memeify.test.js` and `test/memeify.browser.test.js` run it.
 
 **Where it stands.** Sidecar ships it in `memeify.js`, wired into `composer-core.js`,

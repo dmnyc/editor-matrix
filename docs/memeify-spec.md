@@ -1,13 +1,14 @@
-# Memeify: client-side meme, crop, and rotate editor
+# Memeify: client-side meme, crop, rotate, and resize/compression editor
 
-Memeify lets a person add meme text, crop, or rotate a staged picture before it ever leaves the
-browser. It runs locally on the staged blob, keeps the original untouched until publish, and
-never uploads anything just to edit it.
+Memeify lets a person add meme text, crop, rotate, or resize and compress a staged picture
+before it ever leaves the browser. It runs locally on the staged blob, keeps the original
+untouched until publish, and never uploads anything just to edit it.
 
 Sidecar ships the reference implementation (`memeify.js`, wired into `composer-core.js`,
 `compose.js`, and `sidepanel.js`). Any composer built on the shared contract (including Zap
 Cooking's monocomposer and WordsWithZaps) should follow these rules so editing, cropping,
-animation, watermarks, and upload behave the same everywhere.
+resizing/compression, animation, clean watermark-free export, and upload behave the same
+everywhere.
 
 ## Eligibility
 
@@ -54,6 +55,7 @@ On the draft media entry (`draft.media[i]`):
   "version": 1,
   "rotate": 0,
   "crop": null,
+  "output": null,
   "boxes": [
     {
       "id": "b1",
@@ -88,9 +90,14 @@ On the draft media entry (`draft.media[i]`):
   - `caps`: boolean ALL CAPS transform (defaults to `true`).
 - New boxes added with `+ Text` inherit `size`, `font`, `ink`, `align`, and `caps` from the
   previous box, so multi-caption memes stay visually cohesive without re-picking fonts or inks.
-- `hasMemeEdits(state)` is true iff any box has non-whitespace text, `crop` is non-null, or
-  `rotate !== 0`. Applying with no edits behaves like Reset (clears edits and restores the
-  original).
+- `output`: `null` (default export) or a sparse object of active output overrides:
+  - `maxEdge`: integer longest-edge downscale cap in px (clamped between `minAllowedMaxEdge(sw, sh)` so neither side drops below `MIN_DIM = 200 px` and the export cap `MAX_EXPORT_EDGE` / `MAX_GIF_EXPORT_EDGE`; never upscales; omitted when untouched).
+  - Static images only: `format` (`"image/webp"`, `"image/jpeg"`, or `"image/png"`; omitted for `"auto"`) and `quality` (rounded to 2 decimals in `[0.30, 0.95]`, omitted when equal to `DEFAULT_QUALITY = 0.92`).
+  - Animated GIFs only: `gifColors` (`128` or `64`; omitted when `256`) and `gifHalfFps` (`true` to drop every other frame and merge delays onto kept frames; omitted when false).
+  - Storing `maxEdge` rather than raw pixel `W × H` lets resize compose cleanly with later rotations or crop aspect changes.
+- `hasMemeEdits(state)` is true iff any box has non-whitespace text, `crop` is non-null,
+  `rotate !== 0`, or `hasOutputEdits(output)` is true. Applying with no edits behaves like
+  Reset (clears edits and restores the original).
 
 ## Geometry, rotation, and crop guardrails
 
@@ -166,53 +173,60 @@ On the draft media entry (`draft.media[i]`):
     a bottom-right circular scale handle (`.meme-box-scale`) to drag-scale `size`, and a
     top-right `×` button to remove the box.
 
-## Watermark rule and editor/export parity
+## Size & compression mode (composable with Text and Crop & rotate)
 
-- **Captions only:** draw the bottom-right watermark (`WATERMARK_TEXT`, default `"sidecar.top"`;
-  host apps override with their own brand or empty string) **only when at least one caption box
-  contains non-whitespace text**. Plain crop/rotate edits stay watermark-free.
-- **Proportional sizing (`watermarkMetrics`):**
-  - Font size: `wmSize = Math.max(11, Math.round(minDim * 0.026))` (uncapped above 11 px so
-    high-res exports keep the exact same proportion as smaller canvases), weight `600`
-    (`Manrope` 600 preloaded alongside caption fonts in `ensureFontsLoaded`).
-  - Narrow-image safeguard: if `ctx.measureText(WATERMARK_TEXT).width` exceeds
-    `Math.max(48, imgW * 0.45)`, shrink proportionally down to a `9 px` floor.
-  - Insets: `insetX = Math.max(6, Math.round(minDim * 0.014))`,
-    `insetY = Math.max(5, Math.round(minDim * 0.011))`.
-  - Stroke halo: `lineWidth = Math.max(1.5, wmSize * 0.18)`.
+- **Render pipeline order:** `rotate → crop → resize → draw captions → encode`. Caption text
+  renders crisply at the final output resolution instead of being softened by downscaling.
+- **Dimension controls:**
+  - Quick longest-edge presets: `Original`, `1600`, `1200`, `800`, `600` for static images;
+    `Original`, `480`, `360`, `240` for animated GIFs. Presets that would upscale or drop
+    the short side below `MIN_DIM = 200 px` are disabled.
+  - Aspect-locked numeric `W × H` inputs (`maxEdgeForWidth` / `maxEdgeForHeight`) plus a
+    `Reset size` button (shown only when output overrides are active).
+- **Compression controls:**
+  - **Static images:** format pills (`Auto`, `WebP`, `JPEG`, `PNG`) + quality slider
+    (`30%–95%`, step `5%`, default `92%`). Choosing `PNG` disables the quality slider with a
+    `PNG is lossless` hint; dragging quality while `Auto` is active on an alpha-carrying
+    source switches format to `WebP` so compression takes effect without dropping transparency.
+    Explicitly exporting `image/jpeg` on a transparent image flattens transparent pixels onto
+    `#ffffff` (`destination-over`) so alpha never turns black.
+  - **Animated GIFs:** palette color presets (`256`, `128`, `64`) passed into
+    `buildGifPalette` / `encodeGif`, plus a `Half FPS` toggle (disabled when `< 4` frames)
+    that drops every second frame and adds its delay to the kept neighbor (`thinGifFrames`) so
+    total loop duration stays unchanged.
+- **Live file-size readout:** debounced cancellable background encode of the current composed
+  state (including text, crop, and rotation) displays
+  `W × H · FMT · orig → est (-X%)` with green/amber savings styling.
+- **Reopen mode:** opening an existing size-only edit (no caption text and no crop/rotate)
+  opens directly in the **Size** tab.
+
+## Clean watermark-free export and editor/export parity
+
+- **No forced watermarks:** Memeify never stamps a domain or brand watermark onto user images
+  or GIFs (whether captioned, cropped, rotated, or resized). Built-in composer editors should
+  treat user media as clean output and avoid binding the app's brand to arbitrary user uploads.
 - **Editor/export coordinate parity:** the live stage preview canvas must draw in **logical
   output dimensions** (`outW × outH`) via `ctx.setTransform(scale, 0, 0, scale, 0, 0)` rather
-  than in small CSS screen pixels. That guarantees the watermark and caption text occupy the
-  exact same percentage of the image in the editor pane and the exported file.
-- **Adaptive light/dark corner sampling (`detectWatermarkTone`):**
-  - Sample the actual rendered pixels behind the watermark's bottom-right bounding rect
-    (accounting for any active canvas transform `ctx.getTransform()` on scaled preview canvases).
-  - Compute alpha-weighted perceived sRGB luma (`0.299 R + 0.587 G + 0.114 B`, ignoring pixels
-    with alpha `< 0.15`).
-  - Switch at `WATERMARK_LIGHT_BG_LUMA = 0.60`:
-    - `light` (`luma < 0.60` or transparent): fill `rgba(255, 255, 255, 0.72)`, stroke
-      `rgba(0, 0, 0, 0.48)`.
-    - `dark` (`luma >= 0.60`, e.g., white-background memes or bright corners): fill
-      `rgba(0, 0, 0, 0.68)`, stroke `rgba(255, 255, 255, 0.68)`.
-  - For animated GIFs, resolve tone consistently (or pass `watermarkTone`) so the watermark
-    does not flicker between light and dark ink mid-loop.
+  than in small CSS screen pixels. That guarantees caption line breaks, font size, and stroke
+  weight match identically between the editor preview and the exported file.
 
 ## Rendering and animated local GIF support
 
 - **Static images (JPEG / PNG / WebP / single-frame GIF):**
   - Rendered onto an EXIF-free `<canvas>` capped at **2048 px** on the longest edge
     (`MAX_EXPORT_EDGE = 2048`).
-  - Output MIME preserves PNG for PNGs (keeping transparency) and uses JPEG (quality `0.92`)
-    for JPEGs / WebPs / static GIFs (or WebP when smaller/appropriate).
+  - Default (`Auto`) output MIME preserves PNG for transparent PNGs/WebPs and uses JPEG
+    (quality `0.92`) for opaque sources; users can override format (`WebP`, `JPEG`, `PNG`),
+    quality (`30%–95%`), and max edge in the **Size** tab.
 - **Animated local GIFs (`image/gif` with `> 1` frame):**
   - Pure-JS GIF89a decoder and encoder (`decodeGif`, `encodeGif`) — zero external dependencies
     or WASM bundles.
   - Rejects files over **25 MB** (`MAX_GIF_BYTES`).
   - Caps output dimensions at **640 px** on the longest edge (`MAX_GIF_EXPORT_EDGE = 640`) and
     **200 frames** (`MAX_GIF_FRAMES = 200`), preserving per-frame delays and loop count.
-  - Composites disposal methods cleanly, rotates/crops every frame, draws all caption boxes +
-    watermark on every frame, quantizes with a palette per frame / shared palette, and outputs
-    an animated `image/gif` blob.
+  - Composites disposal methods cleanly, rotates/crops/resizes every frame (optionally thinning
+    frames with `Half FPS`), draws all caption boxes on every frame, quantizes to the selected
+    palette size (`256` / `128` / `64`), and outputs an animated `image/gif` blob.
   - Live preview inside the modal animates the decoded frames at their original timing while
     the user drags text or adjusts crop.
 - **Download button:** lets the user save the rendered meme locally before or without posting,
@@ -230,17 +244,17 @@ On the draft media entry (`draft.media[i]`):
 - **Links / attachments drawer button (`.compose-media-meme`):** appears beside "Upload media
   now" on each staged image row so keyboard and screen-reader users have a direct labeled entry
   point.
-- **Modal:** opens over the composer with `role="dialog"`, `aria-modal="true"`, two modes
-  (`Text` and `Crop`), `Rotate` button, `Reset` (only when edited), `Download`, `Cancel`, and
+- **Modal:** opens over the composer with `role="dialog"`, `aria-modal="true"`, three modes
+  (`Text`, `Crop & rotate`, and `Size`), `Rotate` button, `Reset` (only when edited), `Download`, `Cancel`, and
   `Apply`. Restores focus to the triggering element on close and never mutates the underlying
   editor selection or draft text.
   - **Accidental outside-click guard:** when the modal opens, capture a normalized baseline
-    snapshot of `{ rotate, crop, boxes }` (ignoring transient box `id`s). On backdrop
+    snapshot of `{ rotate, crop, output, boxes }` (ignoring transient box `id`s). On backdrop
     (`.meme-overlay`) clicks:
     - Ignore clicks whose `pointerdown` started inside `.meme-modal` so dragging a text
       selection or resize/crop handle onto the backdrop never closes the editor.
     - If `hasUnsavedChanges(current, baseline)` is true (unapplied text, added/removed boxes,
-      font/ink/size/align/caps/width/position edits, crop, or rotation), keep the modal open
+      font/ink/size/align/caps/width/position edits, crop, rotation, or size/compression), keep the modal open
       with all unapplied work and cursor position intact, and display a polite inline status
       hint (`role="status"`, `aria-live="polite"`: *"Apply to keep your changes, or Cancel to
       close."*) that clears automatically or on the next edit inside the modal.
@@ -253,10 +267,14 @@ Sidecar verifies Memeify with:
 
 - `test/memeify.test.js` — unit tests for geometry, rotation, crop normalization,
   `canFitCropPreset`, `autoCropForRatio`, box clamping, 5-box cap, snap guides, word wrap,
-  state serialization/deserialization, GIF89a decode/encode round-trip, proportional watermark
-  scaling, adaptive light/dark corner sampling (`detectWatermarkTone`), `hasUnsavedChanges`, and legibility guards.
+  state serialization/deserialization, GIF89a decode/encode round-trip (including 64-color palette
+  quantization and `thinGifFrames`), `normalizeOutput` / `resolveOutputDimensions` / format & byte
+  helpers, watermark-free export, `hasUnsavedChanges`, and legibility guards.
 - `test/memeify.browser.test.js` — end-to-end Chrome tests covering staged-only eligibility,
   non-destructive reopen from `originalBlob`, crop presets + disabled state on small images,
   expandable `More` presets, rotation + reciprocal preset mapping, magnetic snap guides + Alt
   bypass, 5-box cap, no spurious textarea scrollbar, animated GIF edit & export, reset,
-  editor/export watermark parity, accidental backdrop-click protection (unapplied edits + inside-to-outside pointer drag release), and Blossom upload of the rendered meme with updated `imeta`.
+  watermark-free export, composable `Size` tab (static resize/WebP/JPEG/PNG/quality + live byte
+  savings + size-only reopen + animated GIF downscale/colors/Half FPS), accidental backdrop-click
+  protection (unapplied edits + inside-to-outside pointer drag release), and Blossom upload of
+  the rendered meme with updated `imeta`.
