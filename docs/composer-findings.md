@@ -23,8 +23,8 @@ to say so.
 | [Reply tags carry relay hints and author pubkeys](#reply-tags-carry-relay-hints-and-author-pubkeys) (lab `reply-note`, `reply-nested`, advice) | ✅ | ? | ? | ? |
 | [A relay draft is decrypted once per version](#a-relay-draft-is-decrypted-once) | ❌ every live draft, every read | ✅ | ? | ? |
 | [Each file uploading holds its place in the strip](#uploads-hold-their-place) | ◐ pictures in place; videos on the add button | ✅ | ? | ? |
-| [Note pictures wait for the post](#note-pictures-wait-for-the-post) | ✅ | ? | ? | ? |
-| [Memeify edits staged images before upload](#memeify-edits-staged-images-before-upload) ([spec](memeify-spec.md)) | ✅ | ❌ | ? | ? |
+| [Note pictures wait for the post](#note-pictures-wait-for-the-post) | ✅ | ✅ | ? | ? |
+| [Memeify edits staged images before upload](#memeify-edits-staged-images-before-upload) ([spec](memeify-spec.md)) | ◐ staged local only (remote URLs planned) | ✅ | ? | ? |
 | [The client tag names a handler](#the-client-tag-names-a-handler) | — no handler published | ✅ | ? | ? |
 | [A note and a poll are separate drafts](#a-note-and-a-poll-are-separate-drafts) | ✅ | ✅ | ? | ? |
 | [A scheduled note is signed for its time](#scheduling) (unplanned for Sidecar) | — not planned | ✅ | ? | ? |
@@ -293,9 +293,15 @@ locally in browser storage — before it hits Blossom and gets an immutable hash
 
 **The rules.**
 
-- **Staged local images only.** Show the editor entry point only on staged local JPEG, PNG,
-  WebP, and GIF slots (`localId && !url && !isVideo && !quote`). Never show it on remote GIF
-  picker URLs (they already have captions and a remote URL), videos, or already-uploaded slots.
+- **Staged local images and remote image URLs (lazy rehost).** Show the editor entry point on
+  staged local JPEG, PNG, WebP, and GIF slots (`localId && !url && !isVideo && !quote`) **and**
+  on non-video, non-quote remote `http(s)` image URL slots (pasted URLs, already-uploaded
+  URLs, and GIF-picker URLs). Never show it on videos or quote blocks. For remote URLs, fetch
+  bytes on click (direct CORS first, falling back to an SSRF-guarded same-origin proxy on the
+  web or private-host-checked extension fetch in Sidecar, validated by magic bytes and capped
+  at 25 MB). Leave the original URL untouched on Cancel; only stage into IndexedDB (preserving
+  `alt` and recording `sourceUrl`) when edits are applied so the edited meme rehosts to the
+  author's media server on upload/post, and revert to `sourceUrl` on Reset.
 - **Non-destructive until publish.** Keep `originalBlob` and structured state (`rotate`,
   `crop`, `output`, up to 5 `boxes`) beside the rendered `blob` in IndexedDB. Reopening always edits the
   untouched original so text never double-bakes and GIFs never compound quantization loss.
@@ -336,9 +342,11 @@ savings, zoom/pan detail inspection of the encoded preview, crisp text at output
 (confirm output remains animated `image/gif`, including downscale + 64 colors + Half FPS). Sidecar's
 `test/memeify.test.js` and `test/memeify.browser.test.js` run it.
 
-**Where it stands.** Sidecar ships it in `memeify.js`, wired into `composer-core.js`,
-`compose.js`, and `sidepanel.js`. Zap Cooking's monocomposer and WordsWithZaps do not ship it
-yet (depends on adopting the staged-media store).
+**Where it stands.** Sidecar ships staged-local Memeify in `memeify.js`, wired into
+`composer-core.js`, `compose.js`, and `sidepanel.js` (remote image URL lazy rehosting is
+tracked in `docs/handoff-2026-12-13-memeify-remote-urls.md`). Zap Cooking's web monocomposer
+ships both staged-local Memeify and remote image URL lazy rehosting (via `/api/media-proxy` +
+`src/lib/sidecar/remoteImage.ts`). WordsWithZaps does not ship it yet.
 
 ## Lightning invoices preview as interactive cards
 

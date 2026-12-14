@@ -1,8 +1,10 @@
 # Memeify: client-side meme, crop, rotate, and resize/compression editor
 
-Memeify lets a person add meme text, crop, rotate, or resize and compress a staged picture
-before it ever leaves the browser. It runs locally on the staged blob, keeps the original
-untouched until publish, and never uploads anything just to edit it.
+Memeify lets a person add meme text, crop, rotate, or resize and compress an attached picture
+in the browser before publish. For staged local files it edits the local blob directly; for
+remote image URLs (pasted URLs, GIF-picker URLs, or already-uploaded slots) it downloads the
+image on demand and lazily stages it for rehosting to the author's media server only when
+edits are actually applied.
 
 Sidecar ships the reference implementation (`memeify.js`, wired into `composer-core.js`,
 `compose.js`, and `sidepanel.js`). Any composer built on the shared contract (including Zap
@@ -12,17 +14,23 @@ everywhere.
 
 ## Eligibility
 
-Memeify applies **only to staged local images** that have not yet been uploaded:
+Memeify applies to **staged local images** and **remote image URLs**:
 
-- **Allowed:** staged slots with a `localId`, no `url`, `!isVideo`, `!quote`, and MIME in
+- **Staged local slots:** slots with a `localId`, no `url`, `!isVideo`, `!quote`, and MIME in
   `{ image/jpeg, image/png, image/webp, image/gif }`.
-- **Excluded:** remote GIF-picker URLs (e.g. Tenor / nostr.build GIFs, which already carry
-  captions and a remote `url`), videos, quote blocks, and pictures already uploaded (including
-  a staged picture whose early "Upload media now" succeeded).
+- **Remote image URL slots:** non-video, non-quote slots with a public `http(s)` `url` (pasted
+  image URLs, already-uploaded URLs from relay drafts or early upload, and remote GIF-picker
+  URLs). Actual bytes are verified on open against magic bytes for
+  `{ image/jpeg, image/png, image/webp, image/gif }` and capped at **25 MB**
+  (`MAX_REMOTE_IMAGE_BYTES = 25 * 1024 * 1024`).
+- **Excluded:** videos (`isVideo`), quote blocks (`quote`), non-`http(s)` URLs, and
+  unsupported formats (SVG, HTML, AVIF, HEIC, etc. — rejected by magic-byte sniffing, never
+  trusting HTTP `Content-Type` alone).
 - **Minimum size:** both width and height must be at least **200 px** (`MIN_DIM = 200`).
   Smaller images cannot be edited and open with a clear error message rather than upscaling.
-- **In-flight lock:** opening Memeify is blocked while that slot is uploading early
-  (`isStagedUploading(localId)`), and the drawer button is disabled during upload.
+- **In-flight lock:** opening Memeify is blocked while a staged slot is uploading early
+  (`isStagedUploading(localId)`) or while a remote URL slot is downloading bytes
+  (`disabled` + `aria-busy="true"`), on both the thumbnail pill and the drawer button.
 
 ## Non-destructive storage lifecycle
 
@@ -47,6 +55,42 @@ On the draft media entry (`draft.media[i]`):
   accurate `imeta` dimensions.
 - Resetting an edited picture restores `originalBlob` as `blob`, clears `meme` and `memed`,
   and bumps `memeRev`.
+
+### Remote image URLs (lazy rehosting on Apply)
+
+Remote images cannot be edited in place because their URL is external/immutable and browser
+`<canvas>` export is blocked on hosts without CORS headers. Rather than eagerly copying
+every pasted URL into IndexedDB, remote URLs convert lazily:
+
+1. **Fetch on click:** try a direct CORS fetch first (`mode: 'cors'`, `credentials: 'omit'`,
+   `referrerPolicy: 'no-referrer'`) so Blossom and CORS-enabled CDNs never touch a proxy. On
+   CORS/network failure, fall back to a host-appropriate guarded fetch:
+   - **Web apps:** a same-origin SSRF-guarded proxy endpoint (public `http(s)` only, manual
+     redirect revalidation on every hop, same-origin `Sec-Fetch-Site` check, 25 MB streaming
+     cap, magic-byte validation returning `X-Content-Type-Options: nosniff` and
+     `Content-Security-Policy: default-src 'none'`).
+   - **Browser extensions (Sidecar):** direct guarded fetch using extension host permissions
+     (`https://*/*`) with private-host blocking (`SidecarPrivateHost.isPrivateHostname`) and
+     manual redirect checking, plus the same 25 MB cap and magic-byte sniffing.
+   - If a direct `200 OK` fetch already proved the payload is oversize or an unsupported format
+     (e.g. SVG), surface the error immediately without a wasted fallback round-trip.
+2. **Cancel leaves the slot untouched:** opening Memeify on a remote URL does not write to
+   IndexedDB or mutate `draft.media[i]`. Closing with `Cancel` / `Escape` (or clicking `Apply`
+   with no edits) leaves the original `{ url }` intact with no re-upload.
+3. **Stage and rehost on Apply:** when `onApply(rendered)` fires with active edits:
+   - Guard that the slot is still in `draft.media` (user did not delete it or switch drafts
+     while it downloaded).
+   - Stage the clean fetched original via `stageMedia(originalFile)`, then store the rendered
+     output via `saveStagedMeme(stagedSlot, rendered)` so reopening edits the clean original.
+   - Preserve any existing `alt` description on the slot and record transient `sourceUrl: m.url`.
+   - When the user later posts or clicks **Upload media now**, the staged meme uploads to the
+     author's Blossom/NIP-96 server with accurate `imeta` and clears `sourceUrl`.
+   - Rare IndexedDB-unavailable fallback: upload `rendered.blob` directly (never the unedited
+     original) so the edited image is what lands.
+4. **Reset reverts to `sourceUrl`:** if the author reopens Memeify on a rehosted remote slot
+   and clicks **Reset** (or clears all edits and applies), discard the staged IndexedDB record
+   and restore `{ url: m.sourceUrl, isVideo: false, alt? }` so nothing is needlessly
+   re-uploaded.
 
 ## Structured state schema (`version: 1`)
 
@@ -247,14 +291,16 @@ On the draft media entry (`draft.media[i]`):
 ## Entry points and UI affordances
 
 - **Thumbnail pill (`.compose-thumb-meme`):** sits at the top-left of every eligible staged
-  thumbnail as a compact two-glyph accent-rimmed pill showing **`T | crop`** (separated by a
-  hairline divider) so both captioning and cropping are legible at a glance without locale text.
-  - Active/edited state (`.has-meme`) uses a solid accent fill.
+  or remote-URL image thumbnail as a compact two-glyph accent-rimmed pill showing **`T | crop`**
+  (separated by a hairline divider) so both captioning and cropping are legible at a glance
+  without locale text.
+  - Active/edited state (`.has-meme`) uses a solid accent fill; remote-fetch loading state
+    (`.is-loading`) disables the button with `aria-busy="true"` while bytes download.
   - On multi-image strips where reorder steppers occupy the top-left corner, the pill shifts
     clear so controls never collide on 72 px (panel) or 128 px (full composer) thumbnails.
 - **Links / attachments drawer button (`.compose-media-meme`):** appears beside "Upload media
-  now" on each staged image row so keyboard and screen-reader users have a direct labeled entry
-  point.
+  now" on each staged image row and beside "Copy link" on each remote image URL row so keyboard
+  and screen-reader users have a direct labeled entry point.
 - **Modal:** opens over the composer with `role="dialog"`, `aria-modal="true"`, three modes
   (`Text`, `Crop & rotate`, and `Size`), `Rotate` button, `Reset` (only when edited), `Download`, `Cancel`, and
   `Apply`. Restores focus to the triggering element on close and never mutates the underlying
@@ -288,5 +334,7 @@ Sidecar verifies Memeify with:
   bypass, 5-box cap, no spurious textarea scrollbar, animated GIF edit & export, reset,
   watermark-free export, composable `Size` tab (static resize/WebP/JPEG/PNG/quality + live byte
   savings + zoom/pan detail inspection + size-only reopen + animated GIF downscale/colors/Half FPS), accidental backdrop-click
-  protection (unapplied edits + inside-to-outside pointer drag release), and Blossom upload of
-  the rendered meme with updated `imeta`.
+  protection (unapplied edits + inside-to-outside pointer drag release), Blossom upload of
+  the rendered meme with updated `imeta`, and remote image URL lazy rehosting (CORS-first +
+  guarded fallback, Cancel leaves URL untouched, Apply stages + rehosts on Post, Reset restores
+  original `sourceUrl`).
