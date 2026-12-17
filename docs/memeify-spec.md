@@ -74,23 +74,38 @@ every pasted URL into IndexedDB, remote URLs convert lazily:
      manual redirect checking, plus the same 25 MB cap and magic-byte sniffing.
    - If a direct `200 OK` fetch already proved the payload is oversize or an unsupported format
      (e.g. SVG), surface the error immediately without a wasted fallback round-trip.
-2. **Cancel leaves the slot untouched:** opening Memeify on a remote URL does not write to
+2. **Prepare before opening:** the fetched bytes are checked again whoever fetched them (magic
+   bytes, 25 MB), then prepared the way a staged picture is (metadata stripped, a large photo
+   drawn smaller) before Memeify opens. What Memeify edits is then what would be kept, and the
+   rendered copy is no larger than a staged picture's. A remote photo opened raw renders at its
+   full size, and its EXIF goes nowhere only because the canvas drops it.
+3. **Cancel leaves the slot untouched:** opening Memeify on a remote URL does not write to
    IndexedDB or mutate `draft.media[i]`. Closing with `Cancel` / `Escape` (or clicking `Apply`
    with no edits) leaves the original `{ url }` intact with no re-upload.
-3. **Stage and rehost on Apply:** when `onApply(rendered)` fires with active edits:
+4. **Stage and rehost on Apply:** when `onApply(rendered)` fires with active edits:
    - Guard that the slot is still in `draft.media` (user did not delete it or switch drafts
      while it downloaded).
-   - Stage the clean fetched original via `stageMedia(originalFile)`, then store the rendered
+   - Stage the prepared original via `stageMedia(originalFile)`, then store the rendered
      output via `saveStagedMeme(stagedSlot, rendered)` so reopening edits the clean original.
    - Preserve any existing `alt` description on the slot and record transient `sourceUrl: m.url`.
    - When the user later posts or clicks **Upload media now**, the staged meme uploads to the
      author's Blossom/NIP-96 server with accurate `imeta` and clears `sourceUrl`.
    - Rare IndexedDB-unavailable fallback: upload `rendered.blob` directly (never the unedited
      original) so the edited image is what lands.
-4. **Reset reverts to `sourceUrl`:** if the author reopens Memeify on a rehosted remote slot
+5. **Reset reverts to `sourceUrl`:** if the author reopens Memeify on a rehosted remote slot
    and clicks **Reset** (or clears all edits and applies), discard the staged IndexedDB record
    and restore `{ url: m.sourceUrl, isVideo: false, alt? }` so nothing is needlessly
    re-uploaded.
+
+**One implementation, two fetchers.** Sidecar's core holds the whole flow (`memeifySlot`,
+`openRemoteMemeify`, `stageRemoteMeme`, `revertRemoteMeme` in `composer-core.js`, from
+Sidecar #805), busy state included, keyed by URL so every button for that link shows it. The
+page hands in only how a link is read, as `fetchRemoteImage(url)` in the core's deps: Sidecar's
+pages pass `fetchRemoteImageForMemeify`, and a web app passes its CORS-first fetch with the
+same-origin proxy behind it. Zap Cooking web has its own copy of the flow in
+`src/lib/sidecar/mount.ts` (`openMemeifyFor`), which opens on the raw bytes without preparing
+them. It moves to `memeifySlot` with its `fetchRemoteImageForMemeify` from `remoteImage.ts` as
+the deps fetcher when it next takes the core (it is vendored at `2f8466cc`, before #805).
 
 ## Structured state schema (`version: 1`)
 
