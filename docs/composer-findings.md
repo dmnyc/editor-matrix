@@ -13,6 +13,7 @@ to say so.
 | [The caret goes back to the first line when everything is deleted](#the-caret-after-deleting-everything) | ✅ | ? | — native placeholder | — native placeholder |
 | [Pasted HTML paragraphs keep their blank line](#pasted-html-paragraphs) (case `rich-html-only-paragraphs`) | ✅ | ? | ? | ? |
 | [A contenteditable serializer reads only visible lines](#reading-only-visible-lines) (cases `shift-enter-then-enter`, `paste-trailing-newline-*`) | ✅ | ? | — native text view | — native text view |
+| [Forward Delete above a mention pill joins the lines and keeps the pill](#forward-delete-above-a-mention-pill) | ✅ | ? | — native text view | — native text view |
 | [Cutting a pasted media URL drops its empty line](#cutting-a-pasted-media-url) | ✅ | ? | ? | ? |
 | [A failed link preview keeps the space after the link](#a-failed-link-preview-keeps-whitespace) | ✅ | ? | ? | ? |
 | [A comment names its root's kind](#a-comments-root-kind) | ✅ | ? | ? | ? |
@@ -22,11 +23,20 @@ to say so.
 | [Reply tags carry relay hints and author pubkeys](#reply-tags-carry-relay-hints-and-author-pubkeys) (lab `reply-note`, `reply-nested`, advice) | ✅ | ? | ? | ? |
 | [A relay draft is decrypted once per version](#a-relay-draft-is-decrypted-once) | ❌ every live draft, every read | ✅ | ? | ? |
 | [Each file uploading holds its place in the strip](#uploads-hold-their-place) | ◐ pictures in place; videos on the add button | ✅ | ? | ? |
-| [Note pictures wait for the post](#note-pictures-wait-for-the-post) | ✅ | ? | ? | ? |
-| [Memeify edits staged images before upload](#memeify-edits-staged-images-before-upload) ([spec](memeify-spec.md)) | ✅ | ❌ | ? | ? |
+| [Note pictures wait for the post](#note-pictures-wait-for-the-post) | ✅ | ✅ | ? | ? |
+| [Memeify edits staged images before upload](#memeify-edits-staged-images-before-upload) ([spec](memeify-spec.md)) | ◐ staged local only (remote URLs planned) | ✅ | ? | ? |
 | [The client tag names a handler](#the-client-tag-names-a-handler) | — no handler published | ✅ | ? | ? |
 | [A note and a poll are separate drafts](#a-note-and-a-poll-are-separate-drafts) | ✅ | ✅ | ? | ? |
 | [A scheduled note is signed for its time](#scheduling) (unplanned for Sidecar) | — not planned | ✅ | ? | ? |
+| [Post and the attachments stay in sight on a long note](#post-and-the-attachments-stay-in-sight) | ✅ in testing | ◐ Post stays in the dialog; the strip does not | ? | ? |
+| [The attach offer stays in sight on a long note](#the-attach-offer-stays-in-sight) | ✅ in testing | ? | ? | ? |
+| [Closing the composer says the draft was kept](#closing-says-the-draft-was-kept) | ✅ in testing | ? | ? | ? |
+| [Several notes can be in progress, and none is deleted to make room](#several-notes-in-progress) | ✅ in testing | ✅ in testing: limit 50 with the meter | ? | ? |
+| [Drafts here and drafts on relays read as two places, and a posted draft stays gone](#drafts-here-and-on-relays) | ✅ in testing | ◐ blanks queued and retried, a newer copy under the same d kept; labels and mark not checked | ? | ? |
+| [A draft keeps one d for its whole life](#one-draft-one-d) | ✅ | ✅ | ✅ in testing; it minted a new d on every dismiss | ? |
+| [A draft deleted in another app is gone here too](#deleted-in-another-app) | ❌ the local copy keeps its mark | ✅ in testing | — lists the relays fresh; ✅ in testing for its autosave | ? |
+| [Every draft on the relays is read](#every-draft-on-the-relays-is-read) | ✅ | ✅ in testing | ◐ one page of 200, write relays only | ? |
+| [Where drafts are written and blanked](#where-drafts-are-written-and-blanked) (proposed) | ◐ blanks its own on the private list only | ◐ falls back to the write relays, then defaults | ❌ no private list | ? |
 
 ## The caret after deleting everything
 
@@ -83,6 +93,56 @@ directly.
 
 **Where it stands.** Sidecar handles all three in `serializeEditor` (`composer-core.js`,
 `fix/paste-link-newline`).
+
+## Forward Delete above a mention pill
+
+When a line starts with a non-editable mention pill (`@derekross word`) and the caret sits on
+the line above it (either at the end of text or on an empty line), pressing `Delete` (forward
+delete, or `Ctrl+D` on macOS) must pull the pill line up right after the caret
+(`above‸@derekross word`). Instead, browsers swallowed the mention pill along with the line
+break, leaving only the next word (`above‸ word`).
+
+**Why.** Browsers encode line breaks in `contenteditable` in several ways — `<br>`, a literal
+`\n` inside a text node (from `Shift+Enter` or pasted text), sibling `<div>`/`<p>` blocks, or
+a mix of bare inline nodes and blocks — and Chrome can also wrap zero-width anchors in
+`<span style="background-color: rgba(0, 0, 0, 0);">\u200B</span>` after a block merge.
+Without a plain zero-width-space (`\u200B`) text anchor immediately before a pill after `<br>`,
+`\n`, or a block boundary, both Chrome and Firefox extend forward `Delete` across the break
+into the `contenteditable="false"` pill. Even *with* an anchor, Firefox eats the pill when
+joining a bare line with a `<div>` block (or a `<div>` block with a bare pill), and Chrome
+swallows a pill across a literal `\n` unless only the single `\n` character is deleted. In
+addition, mention autocomplete must not strip `\n` when trimming whitespace before an inserted
+pill, or `Shift+Enter` followed by `@mention` collapses onto the previous line.
+
+**The rule.**
+
+- **Anchor pills at every line start.** Keep a plain `\u200B` text node directly before any
+  mention pill at the start of the editor, after `<br>`, after a block element (`<div>`/`<p>`),
+  or after a text node ending in `\n`, ignoring empty inline/style-span wrappers. Never let
+  `\u200B` reach serialized or saved text.
+- **Delete only the line break across `<br>` or `\n`.** On forward `Delete` (and `Ctrl+D`) at
+  the end of a line directly before a pill-starting line — and symmetrically on `Backspace` at
+  the start of a pill line — ensure a plain `\u200B` anchor sits before the pill, then delete
+  only the `<br>` or the single `\n` character via `execCommand('delete')` so native undo
+  stays intact.
+- **Normalize mixed block joins before native merge.** When one side is a block (`<div>`/`<p>`)
+  and the other is bare text/pill (or a bare `<br>` sits above `<div>pill</div>`), wrap the
+  bare side into a sibling `<div>` with a plain `\u200B` text anchor before the pill, restore
+  the caret, and let native `Delete`/`Backspace` merge the two blocks cleanly in both Chrome
+  and Firefox.
+- **Preserve `\n` in autocomplete.** Trim only horizontal whitespace (`/[ \t\u00a0]+$/`) before
+  inserting a mention pill so `Shift+Enter` + `@name` stays on the new line.
+
+**Check.** Put the caret on the line above `@derekross word` (both at the end of a text line
+and on a blank line, across `<br>`, `Shift+Enter` / literal `\n`, `<div>` blocks, and mixed
+bare/block encodings) and press `Delete`: `@derekross word` moves up directly after the caret
+with the pill intact, and `Backspace` right in front of `@derekross` does the same. Sidecar's
+`test/mention-pill-line-start.browser.test.js` tests all of these shapes in both Chrome and
+Firefox (alongside `test/mention-pill-editing.browser.test.js`).
+
+**Where it stands.** Sidecar handles all of these in `composer-core.js` (`anchorPills`,
+`pillAhead`, `pillBehind`, `normalizeBlockJoinBeforePill`, `selectAcItem`, and the
+`Delete`/`Backspace` `keydown` handler).
 
 ## Cutting a pasted media URL
 
@@ -237,16 +297,22 @@ profile pictures and banners) still upload when added.
 
 ## Memeify edits staged images before upload
 
-Adding meme text, cropping, or rotating a picture works best while the picture is still staged
+Adding meme text, cropping, rotating, or resizing and compressing a picture works best while the picture is still staged
 locally in browser storage — before it hits Blossom and gets an immutable hash and URL.
 
 **The rules.**
 
-- **Staged local images only.** Show the editor entry point only on staged local JPEG, PNG,
-  WebP, and GIF slots (`localId && !url && !isVideo && !quote`). Never show it on remote GIF
-  picker URLs (they already have captions and a remote URL), videos, or already-uploaded slots.
+- **Staged local images and remote image URLs (lazy rehost).** Show the editor entry point on
+  staged local JPEG, PNG, WebP, and GIF slots (`localId && !url && !isVideo && !quote`) **and**
+  on non-video, non-quote remote `http(s)` image URL slots (pasted URLs, already-uploaded
+  URLs, and GIF-picker URLs). Never show it on videos or quote blocks. For remote URLs, fetch
+  bytes on click (direct CORS first, falling back to an SSRF-guarded same-origin proxy on the
+  web or private-host-checked extension fetch in Sidecar, validated by magic bytes and capped
+  at 25 MB). Leave the original URL untouched on Cancel; only stage into IndexedDB (preserving
+  `alt` and recording `sourceUrl`) when edits are applied so the edited meme rehosts to the
+  author's media server on upload/post, and revert to `sourceUrl` on Reset.
 - **Non-destructive until publish.** Keep `originalBlob` and structured state (`rotate`,
-  `crop`, up to 5 `boxes`) beside the rendered `blob` in IndexedDB. Reopening always edits the
+  `crop`, `output`, up to 5 `boxes`) beside the rendered `blob` in IndexedDB. Reopening always edits the
   untouched original so text never double-bakes and GIFs never compound quantization loss.
 - **Guardrails enforced upfront.** Refuse images smaller than 200 × 200 px; pre-fit a valid
   centered 3:1 or 1:3 crop when an image exceeds 3:1; grey out and disable any fixed-ratio crop
@@ -254,20 +320,84 @@ locally in browser storage — before it hits Blossom and gets an immutable hash
   toggle if none of its presets fit).
 - **Animated local GIFs stay animated.** Decode and re-encode GIF89a frames client-side (capped
   at 640 px and 200 frames), baking crop, rotation, and caption boxes onto every frame.
-- **Watermark only on captioned memes.** Plain crop/rotate edits with no caption text stay
-  watermark-free.
+- **17 bundled local fonts and white-background visibility.** Zero external font requests;
+  new boxes inherit font, ink, size, alignment, and caps from the previous box (`w` resizable
+  in `[0.2, 0.96]`); inactive `.meme-box` dashed frames carry a subtle dark drop-shadow so they
+  stay visible over white-background images.
+- **Composable resize & compression (`Size` tab).** Users can downscale dimensions (presets
+  or linked `W × H` stored as aspect-invariant `maxEdge`), pick output format (`Auto`, `WebP`,
+  `JPEG` with white matte for alpha, `PNG`) and quality (`30%–95%`) — or GIF palette size
+  (`256`/`128`/`64`) and `Half FPS` — alongside Text and Crop & rotate, with a live debounced
+  before/after byte estimate and `1×–8×` zoom/pan detail inspection of the actual encoded
+  output (floating zoom controls, wheel, double-click, drag-to-pan, and keyboard shortcuts).
+  Captions render at final output resolution.
+- **Watermark-free export.** Memeify never stamps a domain or brand watermark onto user
+  uploads (captioned or not), avoiding both intrusive branding and brand-safety risk on
+  decentralized relays.
+
+- **Accidental backdrop clicks never lose unapplied work.** Clicking outside the modal closes
+  only when nothing changed since open (and the pointer did not start inside the card). When
+  unapplied text, box style/position, crop, rotation, or size/compression edits exist, clicking the backdrop
+  keeps the modal and editing state intact and shows a polite inline hint pointing to `Apply`
+  or `Cancel`; explicit `Cancel`, `×`, and `Escape` still close immediately.
 
 Full contract, constants, state schema, and font list: [docs/memeify-spec.md](memeify-spec.md).
 
 **Check.** Stage a local photo, open Memeify, add a caption and crop, apply, reopen (still edits
 clean original), reset (restores original), then edit again and post: Blossom receives the
 rendered blob with updated `imeta` dimensions. Repeat with a small image (confirm unusable crop
-presets are disabled) and a local animated GIF (confirm output remains animated `image/gif`).
-Sidecar's `test/memeify.test.js` and `test/memeify.browser.test.js` run it.
+presets are disabled), a `Size` resize + WebP/JPEG compression combined with caption and rotation (confirm live byte
+savings, zoom/pan detail inspection of the encoded preview, crisp text at output dimensions, and watermark-free corners), and a local animated GIF
+(confirm output remains animated `image/gif`, including downscale + 64 colors + Half FPS). Sidecar's
+`test/memeify.test.js` and `test/memeify.browser.test.js` run it.
 
-**Where it stands.** Sidecar ships it in `memeify.js`, wired into `composer-core.js`,
-`compose.js`, and `sidepanel.js`. Zap Cooking's monocomposer does not ship it yet (depends
-first on adopting Sidecar's staged-media store).
+**Where it stands.** Sidecar ships staged-local Memeify in `memeify.js`, wired into
+`composer-core.js`, `compose.js`, and `sidepanel.js` (remote image URL lazy rehosting is
+tracked in `docs/handoff-2026-12-13-memeify-remote-urls.md`). Zap Cooking's web monocomposer
+ships both staged-local Memeify and remote image URL lazy rehosting (via `/api/media-proxy` +
+`src/lib/sidecar/remoteImage.ts`). WordsWithZaps does not ship it yet.
+
+## Lightning invoices preview as interactive cards
+
+Pasting a BOLT11 invoice (`lnbc…`, `lntb…`, `lnbcrt…`, with optional `lightning:` or `nostr:`
+prefix) into a note should preview as the same interactive invoice card readers will see —
+amount, memo, expiry state, Copy, Pay pill, and inline QR — rather than a 250-character wall of
+bech32 text.
+
+**The rules.**
+
+- **URLs and code take precedence.** Append the BOLT11 token after URLs, fenced code, and
+  inline backticks so invoices inside code blocks or URLs stay code or URLs, and existing
+  capture-group indices stay intact.
+- **Validate before rendering; never drop content.** Verify the BIP-173 bech32 checksum and
+  structure (`7` timestamp words + `104` signature words + `6` checksum words). Invalid or
+  truncated matches fall back to raw inline text (`.ln-invalid`).
+- **Exact Zap Cooking card anatomy.** Header with filled bolt + "Lightning Invoice" + optional
+  "Expired" / "Paid ✓" badge; bold sat amount (or "Any amount", dimmed when expired); optional
+  decoded description; Copy (bare invoice without prefix), Pay pill (vivid but inert in
+  composer preview so you cannot pay your own draft; muted "Expired" when expired; live
+  Pay → Paying… → ✓ Paid when a pay callback is wired), and lazy uppercase `192 × 192` inline
+  QR toggle.
+- **Block spacing and context-strip budget.** Valid cards trim surrounding newlines via
+  `pushBlock` (and reset `white-space: normal` inside `pre-wrap` previews). In truncated reply
+  and quote strips (`maxLen`), valid cards render as fixed-size blocks rather than counting
+  250+ bech32 chars against `maxLen`; invalid fallbacks count as normal text.
+
+Full contract, regex, decoder details, and cross-app checklist:
+[docs/lightning-invoice-spec.md](lightning-invoice-spec.md).
+
+**Check.** Paste an active invoice (with `lightning:` prefix), an expired invoice, an
+amountless invoice, a 1-char-corrupted invoice, and an invoice inside a code fence into Preview:
+active and expired render cards, amountless shows "Any amount", corrupted shows raw inline text,
+fenced stays code, Copy puts the bare invoice on the clipboard, QR toggles a real uppercase QR
+with zero overflow at 320 px (dark, light, RTL). Sidecar's `test/lightning-invoice-preview.test.js`
+and `test/lightning-invoice-preview.browser.test.js` run it.
+
+**Where it stands.** Zap Cooking web ships the canonical `LightningInvoiceCard.svelte` via
+`NoteContent.svelte` (used in both feed and composer previews). Sidecar ships the matching
+pure-JS implementation (`decodeBolt11`, `bolt11Sats`, `lightningInvoiceEl`, `PREVIEW_RE` `m[5]`)
+in `composer-core.js`, `styles.css`, `compose.html`, and `sidepanel.html`. WordsWithZaps can
+port directly from [docs/lightning-invoice-spec.md](lightning-invoice-spec.md).
 
 ## The client tag names a handler
 
@@ -361,3 +491,328 @@ at the time, so it would need a scheduler service to hold signed events, as Zap 
 them, never keys. Zap Cooking's rules live in `src/lib/composerSchedule.ts`
 (`composerSubmitRoute`, `pickerBounds`, `pollCloseForSchedule`, `ReschedulingTarget`), used by
 its old note composer. Its new composer (`src/lib/sidecar/mount.ts`) does not schedule yet.
+
+## Post and the attachments stay in sight
+
+A composer whose page scrolls with the note (a full-page composer, or a dialog that grows
+with its content) puts Post and the attachment strip below the fold once the note is taller
+than the window. An image attached from a pasted URL then lands out of sight, with nothing on
+screen to say it was added, and Post is a scroll away.
+
+**The rule.** While the footer's own place is below the window, the footer floats at the
+bottom of the window, lined up with the card, on one row: the attachments first as small
+pictures, then the character count, then Post. The pictures are Post's height (44 px), so the
+row is no taller than the footer it replaces; on rows of their own, a lone picture sat in a
+band of empty space above a footer that was mostly gap. A picture that has just arrived says
+so (a short scale-in, none under reduced motion). Tapping one scrolls to the full-size strip, where the alt text and edit
+controls are; the small strip has no controls of its own and is hidden from assistive
+technology, which has the full strip already. When the footer's place scrolls into view the
+footer is back in it. The error line goes with the footer, so a Post pressed while it floats
+says what went wrong where it was pressed, on a row of its own above the others. Settings that
+sit in the footer (Sidecar's "Always use the full-size composer") stay behind: nobody reaches
+for them mid-note.
+
+**It is drawn like the card's bottom edge, in every theme.** Its top corners, its side and top
+borders and its surface are the card's own, read from the card when it floats rather than
+written per theme: a square-cornered theme gets a square bar, a white card a white one, and
+the small pictures are never rounder than the card.
+
+**Frosted, where it can be.** The card's surface is a translucent layer under the controls
+(Sidecar uses 72%), and what scrolls beneath it is blurred, so the note reads as passing under
+the bar rather than being cut off by it. Where blur is unsupported, or reduced transparency is
+asked for, the surface is solid: see-through with nothing blurred would put the note's words
+under Post. Each small picture has an explicit width as well as a basis, since Firefox sizes a
+flex item by the image inside it, and a full-size picture wrapped Post onto a second row.
+
+The place the footer leaves keeps its height, so the page does not change length, and the
+decision reads that place's top edge, which floating does not move: no flicker at the edge.
+The browser follows the caret only to the bottom of the window (scroll padding does not reach
+it), which is where the floating footer is, so after each caret move the page is nudged up by
+whatever of the line the footer covers. Notes only: a review, a mining run and the drafts list
+have no footer to float.
+
+**Check.** Type 30 lines: the footer floats with Post in view, and the line being written is
+above it. Paste an image URL at the end and accept the offer: its small picture appears in
+view, on the same row as the count and Post. Switch to a square-cornered theme: the bar's
+corners are square. Scroll to the end: the footer is back in place under the full-size strip, and the page
+is the same length. Tap the small picture: the full-size strip scrolls into view.
+
+**Where it stands.** Sidecar's full-size composer (`placeDock`, `paintDockStrip`,
+`keepCaretClear` and `DOCK_FROM_SHEET`, the card's styles it copies, in `compose.js`;
+`.compose-dock` in `styles.css`) uses `position: fixed` and
+a placeholder rather than `position: sticky`, because the page's overflow rules make the body
+a scroll container that never scrolls, and sticky stops working inside one. A composer inside
+a real scroll container (a dialog that scrolls) can use sticky instead. Sidecar's side panel
+scrolls the editor inside itself, so its footer never leaves the screen.
+`test/compose-dock.browser.test.js` runs the check. Sidecar frosts the floating bar (`.compose-dock.is-docked::before`, with `placeDock` copying
+the card's background into `--dock-bg-color` and `--dock-bg-image`). Zap Cooking's dialog
+already keeps Post on its bottom edge (`.mono-foot`, `position: sticky` under `.mono-in-modal`);
+its attachment strip and the `/compose` page do not follow yet. Its docked footer is solid,
+not frosted; its small pictures already have their width (`.mono-dock-tile`).
+
+## The attach offer stays in sight
+
+The offer to attach a pasted media URL sits above the editor. On a note taller than the
+window, the editor's top, and the offer with it, has scrolled away by the time a URL is pasted
+at the end, so the offer appears where nobody can see it.
+
+**The rule.** While the editor is on screen and the offer's own place is above the window, the
+offer pins to the top of the window, over the editor, at the editor's width. Its place keeps
+its height, so the note does not move, and it goes back there when that place scrolls into
+view. Accepting or dismissing it unpins it. A composer whose editor scrolls inside a fixed
+frame, with the offer outside that frame, never pins it.
+
+**Check.** Type 30 lines and paste an image URL at the end: the offer is in view, on top of
+the editor, and accepting it attaches the picture and removes the URL. Scroll to the top: the
+offer is in its own place and the editor has not moved.
+
+**Where it stands.** Sidecar (`placeAttachOffer` and `watchAttachPin` in `composer-core.js`,
+`.attach-slot` and `.attach-row.is-pinned` in `styles.css`) pins only the full-size
+composer's large editor. `test/attach-offer-pinned.browser.test.js` runs the check in both
+composers. The pin is `position: fixed`; inside a dialog with a `transform` or `filter`, fixed
+is relative to the dialog, so a composer in one should use `position: sticky` within the
+dialog's scroll container instead.
+
+## Closing says the draft was kept
+
+A composer that saves as you write and closes without asking leaves the person wondering
+whether the note survived.
+
+**The rule.** Closing a composer that holds a draft with something in it says "Draft saved",
+once, where the person is looking next. An empty composer closes without a word. Posting
+closes without it too: the receipt already said what happened. Closing a whole window does not
+announce every tab in it.
+
+**Check.** Type a word and close the composer: "Draft saved". Open it empty and close it:
+nothing. Post and close: nothing.
+
+**Where it stands.** Sidecar's side panel shows it when the full-size composer's tab is closed
+(`onComposeTabClosed` in `sidepanel.js`, told about the tab by the page's `composeTabUp`
+message), reading the draft from the store after the page's last save lands, and only for a
+tab in the panel's own window. `test/compose-close-draft-toast.browser.test.js` runs the check.
+Zap Cooking's composer closes in the page it was opened from, so the page can say it directly.
+
+## Several notes in progress
+
+One draft per account means one note at a time: there is nowhere to put a note on hold and
+start another, and a button offering a fresh start can only throw the old note away.
+
+**The rules.**
+
+- **New draft** in the drafts list sets the note being written aside, in the list, and opens
+  an empty one, saying where the old one went. A reply on screen keeps its own draft.
+- **Opening a draft never writes over another.** The one on screen goes into the list in its
+  place.
+- **A new note started from somewhere else does the same.** A compose button, or a button
+  that opens a note with words of its own (a "share this" that prefills the editor), while
+  another surface already holds the note in progress: that surface sets its note aside and
+  opens the new one, and says so. It used to bring that surface forward and say the draft
+  was already open there, and a prefill was dropped. Only the surface holding the note can
+  do it, since its next autosave writes back over anything done to the store from outside.
+  A prefill over a note in progress with no editor open does it too: the old note goes
+  aside and the prefill opens in a fresh one, rather than the editor opening on the old
+  note without it.
+- **A fresh start keeps the old note.** A "Start fresh" offered when a saved note is found
+  sets that note aside; deleting it is the list's trash, asked twice.
+- **Nothing is deleted to make room.** If there is a limit, New draft stops at it, and the list
+  shows how near it is: a count and a bar ("Notes set aside: 42 of 50"), a warning from 80%
+  ("Almost full. Delete notes you no longer need."), and at the limit the reason New draft is
+  refused ("Saved drafts is full. Delete a note to start another."). What sets a note aside on
+  its own (a quote tapped over a note in progress, a draft read back from relays) still does
+  past the limit: refusing there would mean writing over the note.
+
+**Check.** Write a note, press New draft: the editor is empty and the note is in the list.
+Write another and open the first from the list: they swap, both kept. Fill the list to the
+limit: the bar warns at 80% and New draft is refused at the limit, with the note still on
+screen and nothing deleted. With the note open in a second surface (Sidecar's full-size tab),
+press the compose button in the first: the second sets its note aside and shows an empty one.
+Press a prefilled share: the second shows the prefill, and the old note is in the list.
+
+**Where it stands.** Sidecar keeps notes set aside under `pubkey|n:time` beside the note slot
+(`shelveNoteDraft`, `unshelveNoteDraft`, `startNewNote`, `shelfCount`, `buildShelfMeter`,
+`SHELVED_NOTE_MAX` = 50 in `composer-core.js`); it used to keep the newest 20 and drop the
+rest without a word. The panel tells the tab to start a note (`SIDECAR_COMPOSE_NEW`, with the
+prefill as `text`; the tab's `newDraft`). Its replies still do that past 20 (`REPLY_DRAFT_MAX` in `sidepanel.js`).
+`test/new-draft.browser.test.js` and `test/quote-replace.test.js` run the checks. Zap Cooking
+gives every draft its own id (`newDraftId` in `src/lib/composerDrafts.ts`) with New note and
+New poll in the list (`startNewDraft` in `src/lib/sidecar/mount.ts`). It holds the same 50
+(`SAVED_DRAFTS_MAX`, `setAsideCount` and `canStartNewDraft` in `composerDrafts.ts`), and draws
+Sidecar's own meter (`buildShelfMeter`) under the list's title. It keeps several polls as well
+as notes, so a poll set aside counts toward the 50 too. Drafts read back from the relays are
+never refused. `src/lib/composerDraftsCap.test.ts` runs the limit and the meter; that New note
+refuses at the limit with the note still on screen is checked by hand.
+
+## Drafts here and on relays
+
+A composer that keeps drafts in the browser and can also save them to relays (NIP-37) has two
+copies of some drafts, and three ways for them to mislead: the list does not say which place a
+draft is in, a draft edited after it was saved shows the same mark as one that was not, and a
+posted draft whose relay copy could not be blanked comes back from the relays as though it had
+never gone out, one tap from posting it twice.
+
+**The rules.**
+
+- **Two places, two headings.** The drafts list names its local part ("In this browser") and
+  its relay part ("On your relays"), so neither reads as every draft there is. A local draft
+  with a copy on the relays carries a mark that says so.
+- **The mark says when the copies differ.** Keep a short sum of the draft at the moment it is
+  saved to relays; when the local draft's sum differs, the mark changes ("Changed since you
+  saved it to your relays") until it is saved again. A draft saved before sums were kept reads
+  as saved.
+- **Posting or deleting a draft blanks its relay copy** (same `d`, newer, empty content, which
+  is how NIP-37 marks one deleted), on the relays it was saved to, or on the wider set it was
+  read from when another app wrote it.
+- **A blank that does not land is not forgotten.** Write down the copy's `d` and time before
+  the blank is tried (the page may close first: a tab that has just posted), strike it off
+  when the blank lands, keep the copy out of the relay list while it waits, and try again
+  whenever the list is read. A copy saved again under the same `d` after it went (another
+  app, later) is a newer draft: shown, and struck off rather than blanked.
+
+**Check.** Save a draft to relays, then edit it: the mark changes. Post it: the relays hold
+an empty draft under its `d`. Post another with the relays unreachable, then reach them and
+check the relay list: the posted draft is not in it, and its blank goes out.
+
+**Where it stands.** Sidecar (`draftSum`, the mark in `buildSavedDraftList`, `forget`,
+`markGone` and the retry in `list()` in `composer-core.js`; the record is one key in the
+extension's local storage, `relayGoneStore`, handed in by each page) does all four.
+`test/relay-drafts.test.js` runs the record and the retry against an in-memory relay, and
+`test/relay-drafts.browser.test.js` posts a draft with a relay copy in the real extension and
+finds the blank. Zap Cooking pushes a note draft when the composer closes rather than on a
+tap, and already queues every blank (`COMPOSER_BLANKS_KEY` in `src/lib/composerDrafts.ts`,
+kept across reloads) and never brings a queued `d` back (`mergeRemote`). A relay copy
+saved under a queued `d` after the blank was queued is another app's newer draft: it is taken
+in and the blank dropped (`blankCutoff`, and the test "does not blank a newer draft another app
+saved under a queued blank d"). Whether its list labels the two places, and shows a draft
+edited since its last push (`needsPush`), is not yet checked.
+
+## One draft, one d
+
+A NIP-37 draft is replaceable by its `d`: saving again under the same `d` replaces the copy on
+the relays, and saving under a new one adds a second copy. A composer that loses track of which
+`d` its note was saved as adds a copy every time it saves. Zap Cooking iOS did that: its
+composer brought a closed note back from the device on the next open, without the `d` it was
+saved as, and saved it again under a new one when it was closed. Every open and close added a
+copy. Its own list hid them (it showed one per text), while Sidecar and Zap Cooking web listed
+them all, and deleting the visible one left the rest.
+
+**The rules.**
+
+- **The `d` is the draft's for its whole life.** It is chosen when the draft first has
+  something in it, never on open and never for an empty draft. Editing, switching away,
+  restoring and every save reuse it, and a draft read from the relays keeps the `d` it came
+  with.
+- **Whatever brings a draft back brings its `d`.** A copy kept on the device so the composer can
+  restore it (an autosave) holds the `d` it was saved as, and saving it again goes under that
+  `d`.
+- **Copies already on the relays go together.** A list may show identical copies once: same
+  inner kind, same text once trimmed, and the same attachments and reply or quote target
+  (`imeta`, `e`, `q` and `a` tags). Text alone isn't enough, since two empty-caption picture
+  drafts with different pictures are different drafts. Deleting or posting the one shown then
+  blanks every copy.
+
+**Check.** Write a note, close the composer, open it and close it again three times, then read
+the relays: one wrap under one `d`. With three identical copies already on the relays (from an
+older build), the list shows one; deleting it leaves none.
+
+**Where it stands.** Sidecar's note slot keeps its relay pointer (`relay.d`) and saves under it.
+Zap Cooking web keys its store by the `d` (`writeDraft` in `src/lib/composerDrafts.ts`). Zap
+Cooking iOS (in testing, branch `fix/draft-duplicates`) keeps `draftId` in its autosave
+(`autosaveDraftId`, `draftIdForSave` and `tieAutosave` in `ComposeViewModel.swift`), and
+collapses copies with `Nip37.collapseDuplicates`, carrying the hidden ones' `d`s on the one shown
+(`duplicateDTags`); deleting or posting it blanks them all. `wispTests/DraftDuplicatesTests.swift`
+runs the checks.
+
+## Deleted in another app
+
+A draft saved to the relays from one app and deleted or posted in another stays in the first
+app's own list, still marked as on the relays, unless that app notices. Saving it there again
+brings the deleted draft back.
+
+**A delete looks like one of these**, newer than the copy it deletes, under the same `d`:
+
+1. **A blank:** a kind 31234 with empty `content`. This is NIP-37's delete, and the one to write.
+2. **An encrypted blank:** content that decrypts to an empty string, or to an inner event with
+   nothing in it. Older Zap Cooking iOS builds wrote an encrypted empty kind 1. Read these as
+   deletes; never write them.
+3. **A NIP-09 deletion:** a kind 5 by the same author with `a` = `31234:<pubkey>:<d>`. A relay
+   that honors it drops every copy at or before its `created_at`, so when the app sending it
+   also sends a blank at the same time, the blank goes too, and the kind 5 is all that is left.
+   Read kind 5 for the `d`s the app holds copies of. Sending one alongside the blank is optional.
+
+**The rules.**
+
+- A local copy saved to the relays and not edited since, whose `d` was deleted after it was
+  saved there, is removed.
+- One edited since is kept, as new work, without its relay mark: it is no longer on the relays.
+- A delete older than the local copy's save changes nothing. Neither does a newer live copy under
+  the same `d`, which is another app's newer draft.
+- A local copy never saved to the relays is never touched.
+- Anything the device keeps to restore a draft (an autosave) is let go of when that draft is
+  deleted, so the composer does not save it again.
+- Reading deletions is best effort: a relay that does not answer removes nothing.
+
+**Check.** Save a draft to the relays here, delete it in another app, then read the relays here:
+it is gone from the list. Repeat with the other app sending only a kind 5 to a relay that honors
+it, and with a wrap that decrypts to an empty note. Edit the draft here before reading: it is
+kept, without the relay mark. Save a draft, read a delete older than the save: nothing changes.
+
+**Where it stands.** Sidecar's list recognizes the encrypted blanks (`openRelayDrafts`) but
+drops them without their `d`, never reads kind 5, and only detaches a local copy from its relay
+draft when a relay draft is opened (`adoptRelayDraft`). See
+`docs/handoff-2026-12-14-relay-draft-deletions.md` in Sidecar. Zap Cooking web (in testing,
+branch `fix/composer-draft-sync`) does all of it: `blankedWraps`, `nip09Deletions` and the
+`gone` list in `mergeRemote`, in `src/lib/composerDrafts.ts`, tested under "drafts deleted in
+another app". Zap Cooking iOS reads the relays fresh for its list, so it has no stale copies; its
+delete now sends a kind 5 naming every copy and a plain blank for each, and forgets an autosave
+tied to one (`DraftDeletion` and `ComposeViewModel.forgetAutosave`, in testing).
+
+## Every draft on the relays is read
+
+A relay answers a limit with its newest events, and a deleted draft stays behind as a blank. An
+account that has drafted for months holds hundreds. A read that stops at one page loses the
+blanks that supersede older copies, so deleted drafts come back, and it loses older drafts too.
+A filter on `#k` is not safe either: not every relay indexes it, and a blank's `k` may not match.
+
+**The rule.** Ask each relay separately for the account's kind 31234, with no `#k`, a page at a
+time (200), and ask again for what came before the oldest event it sent, until a page comes back
+short (under 50, since a relay's own cap can sit below the page asked for), a page brings nothing
+new, or 8 pages are read. A relay that does not answer is skipped; the read fails only when none
+answers.
+
+**Check.** Put 260 blanks and one older live draft on a relay: the draft is listed. Make one
+relay time out: the others are still read.
+
+**Where it stands.** Sidecar: `queryDraftWraps` in `composer-core.js`. Zap Cooking web (in
+testing): `queryDraftWraps` in `createDraftSync`, `src/lib/composerDrafts.ts`. Zap Cooking iOS
+reads one page of 200 across its top write relays in one query (`DraftsViewModel.loadDrafts`).
+
+## Where drafts are written and blanked
+
+*Proposed: settle this here, then bring the apps to it.*
+
+NIP-37 sends drafts to the relays on the account's private list (kind 10013), and every app reads
+drafts from that list *and* the account's write relays, since other apps keep drafts there. The
+apps differ on two things: where a draft goes when there is no private list, and where a blank
+goes.
+
+**The proposed rules.**
+
+- **Read** from the private list and the write relays, as now.
+- **Write** to the private list only. With no list, do not quietly pick relays: say that drafts
+  are kept on this device until a private list is set up, and offer to set one up (publishing a
+  kind 10013 to the write relays, as NIP-37 says). The write relays are public, and a stream of
+  draft wraps there says when someone writes, even encrypted. Relays the person never chose (an
+  app's defaults) are worse.
+- **Blank** everywhere drafts are read (the private list and the write relays). One blank on a
+  relay that held no copy costs nothing, and another app may have copied the draft to the write
+  relays under the same `d`.
+- **Read the private list newest-first, per account.** Cache it per account; switching accounts
+  never hands one account's drafts the other's relays.
+
+**Where it stands.** Sidecar writes to the private list only and refuses with none, matching the
+proposal. It blanks a draft it saved itself on the private list only (`blank`, unless the draft
+was read from the wider set). Zap Cooking web blanks everywhere it reads, but with no private
+list it writes to the account's outbox relays, and failing those to its own defaults
+(`getPrivateRelays` in `src/lib/nip37DraftService.ts`); its cache is per account in testing
+(`fix/composer-draft-sync`). Zap Cooking iOS has no private list support: it reads, writes and
+blanks on its top write relays only.

@@ -1,6 +1,6 @@
 # The composer component
 
-One composer, built once, used by Sidecar, Zap Cooking (web, iOS, Android) and any other Nostr
+One composer, built once, used by Sidecar, Zap Cooking (web, iOS, Android), WordsWithZaps and any other Nostr
 client. Every feature Sidecar's composer has is in it, each one an option an app turns on or
 off. editor-matrix is its conformance suite: the editing cases every build passes, and feature
 cases that run only when the feature is on.
@@ -44,7 +44,7 @@ Each line is an option, default in brackets for a plain note composer. Sidecar t
 on; an app turns on what fits its use.
 
 **Text**
-- `mentions` [on]: @ suggestions, pills, `nostr:` references in content, `p` tags.
+- `mentions` [on]: @ suggestions, pills (anchored across `<br>`, `\n`, and block boundaries so forward `Delete`/`Backspace` joins lines without deleting pills), `nostr:` references in content, `p` tags.
 - `bareRefs` [on]: a pasted `npub…`/`note1…` becomes a `nostr:` reference.
 - `codeBlocks` [on]: fenced code shown as a block, copyable.
 - `emoji` [on]: the emoji picker (searchable, skin tones).
@@ -88,13 +88,24 @@ on; an app turns on what fits its use.
   switches to its copyable link when it lands.
 - `attachOffer` [on]: a media URL pasted on its own line is offered as an attachment (cut from
   the text only when it sits on a boundary, dropping the empty line or block it stood on so no
-  blank line is left behind); never done unasked.
+  blank line is left behind); never done unasked. On a note taller than the window the offer
+  pins to the top of it, over the editor, keeping its place so the note does not move.
+- `dock` [on in a composer whose page scrolls]: while the footer's place is below the window,
+  the footer floats at the bottom of it on one row (the attachments as small pictures, tap to
+  reach the full-size strip; the count; Post), the error line above them, drawn with the
+  card's own corners, borders and surface (frosted where blur is available and reduced
+  transparency isn't asked for); the line being typed is kept above it.
 - `lightbox` [on]: attachments open full size.
-- `memeify` [off]: client-side meme caption, crop, and rotate editor for staged local images
-  (JPEG, PNG, WebP, and animated local GIFs; remote GIF-picker URLs excluded). Runs non-destructively
-  against `originalBlob` in local storage before upload, supports up to 5 caption boxes with
-  magnetic alignment guides, 9 bundled local fonts, expandable crop presets with automatic
-  size-restriction disabling, and a subtle corner watermark only when caption text is present.
+- `memeify` [off]: client-side meme caption, crop, rotate, and resize/compression editor for
+  staged local images (JPEG, PNG, WebP, and animated local GIFs) and remote image URLs
+  (pasted URLs, already-uploaded URLs, or GIF-picker URLs — fetched on click and lazily
+  staged/rehosted to the author's media server only when edits are applied). Runs
+  non-destructively against `originalBlob` in local storage before upload, supports up to 5
+  caption boxes with magnetic alignment guides, 17 bundled local fonts, expandable crop presets
+  with automatic size-restriction disabling, a composable `Size` mode (dimension downscale,
+  format/quality or GIF colors/Half FPS, live before/after byte readout, and `1×–8×` zoom/pan
+  detail preview of the encoded output), clean watermark-free export, and guards backdrop
+  clicks against discarding unapplied edits.
   See [docs/memeify-spec.md](memeify-spec.md).
 
 **Notes inside notes**
@@ -102,6 +113,13 @@ on; an app turns on what fits its use.
   shown; a quote not found goes back to the text with a reason; quote placement in the strip.
 - `linkCards` [off]: previews of pasted links (fetches the page; if the lookup misses, any
   space or line break trimmed after the link for the card placeholder is restored).
+- `lightningInvoices` [on]: renders valid BOLT11 Lightning invoices (`lnbc…`, `lntb…`,
+  `lnbcrt…`, with optional `lightning:` or `nostr:` prefix) in composer previews and context
+  strips as interactive invoice cards (matching Zap Cooking web: amount or "Any amount",
+  description, expiry badge, Copy, preview-inert Pay pill, and lazy uppercase inline QR).
+  Validates BIP-173 bech32 checksums and falls back to raw inline text on invalid matches;
+  URLs, fenced code, and inline backticks take precedence. See
+  [docs/lightning-invoice-spec.md](lightning-invoice-spec.md).
 
 **Kinds and modes**
 - `replies` [on]: reply threading tags (NIP-10 for notes, NIP-22 for comments), carrying relay
@@ -123,7 +141,18 @@ on; an app turns on what fits its use.
   a Note/Poll switch.
 - `drafts` [on]: autosave locally; reopen exactly as written; a set-aside note when a quote
   interrupts; a separate draft slot for polls; the saved-drafts list, asking twice before
-  deleting any draft (notes, polls, articles, recipes).
+  deleting any draft (notes, polls, articles, recipes). New draft sets the note on screen aside
+  and opens an empty one; a fresh start sets the old note aside rather than deleting it; nothing
+  is deleted to make room, and where there is a limit the list shows how full it is and New
+  draft stops at it. A compose button or a prefilled share pressed while another surface holds
+  the note has that surface set it aside and open the new one. Closing a composer that holds a
+  draft says "Draft saved". Local drafts and relay drafts are listed under their own headings;
+  a local draft's relay mark says when it has changed since it was saved there; a posted
+  draft's relay copy is blanked, and one whose blank failed is kept out of the list and blanked
+  again on the next read. A draft keeps one `d` for its whole life, including through an
+  autosave. Saved drafts holds 50 set aside. A draft deleted in another app (a blank, an
+  encrypted empty draft, or a NIP-09 kind 5) is removed here unless edited since. Every draft on
+  the relays is read: each relay on its own, paged, without `#k`.
 - `relayDrafts` [off]: NIP-37 drafts on the user's private relays, explicit, never automatic.
 - `pow` [off]: proof of work, cancellable.
 - `sendDelay` [on]: the review countdown before an irreversible publish (notes; staged pictures
