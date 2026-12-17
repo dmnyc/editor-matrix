@@ -123,7 +123,12 @@ every pasted URL into IndexedDB, remote URLs convert lazily:
   normalize to `null`.
 - `boxes`: 0 to **5** caption boxes (`MAX_BOXES = 5`):
   - `text`: capped at 400 characters.
-  - `x`, `y`: normalized to `[0.06, 0.94]` of the **cropped** output canvas.
+  - `x`: normalized to `[0.06, 0.94]` (`MIN_BOX_X`, `MAX_BOX_X`) and `y`: normalized to
+    `[0.06, 1]` (`MIN_BOX_Y`, `MAX_BOX_Y`) of the **cropped** output canvas. During layout,
+    the vertical pixel center clamps to `[boxH / 2, imgH - boxH / 2 + bottomOverhang]` where
+    `bottomOverhang = Math.min(padY + (lineHeight - fontPx) / 2, boxH * 0.25)`, so built-in
+    vertical box padding and half-leading can overhang the bottom edge and let captions sit
+    flush against the bottom of the frame without clipping glyphs.
   - `w`: box wrap width normalized to `[0.2, 0.96]` (`MIN_WIDTH = 0.2`, `MAX_WIDTH = 0.96`,
     `DEFAULT_WIDTH = 0.92`).
   - `size`: font height as a fraction of `min(imgW, imgH)` in `[0.04, 0.24]`
@@ -215,7 +220,11 @@ every pasted URL into IndexedDB, remote URLs convert lazily:
     visible over white or bright-background images.
   - Active box shows left and right edge handles to resize `w` symmetrically within `[0.2, 0.96]`,
     a bottom-right circular scale handle (`.meme-box-scale`) to drag-scale `size`, and a
-    top-right `×` button to remove the box.
+    top-right `×` button to remove the box. When a box overhangs the bottom edge of the frame,
+    keep `.meme-box-scale` anchored on the frame's bottom edge so `.meme-stage-outer`'s
+    `overflow: hidden` never clips the resize handle.
+  - Arrow-key nudging steps from the rendered box center so reversing direction at any
+    clamped edge responds on the first keypress.
 
 ## Size & compression mode (composable with Text and Crop & rotate)
 
