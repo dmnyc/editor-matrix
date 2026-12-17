@@ -86,10 +86,10 @@ async function zapcookingAdapter(z, { surface = 'note' } = {}) {
     serialize = `__mu.htmlToPlainText(ed)`;
   } else if (surface === 'article') {
     // The long-form editor (TiptapEditor), mounted fresh for every case so no undo history
-    // carries over. The text is TipTap's own (getText, a block per line); formatting counts
-    // only what the article's markdown cannot carry (styles, colors, fonts, tables,
-    // pictures that were never uploaded), since bold, links, headings and lists are what
-    // this editor is for.
+    // carries over. The text is the text a reader gets from the published article (TipTap's
+    // own getText, a block per line); formatting counts only what the article's markdown
+    // cannot carry (styles, colors, fonts, tables, pictures that were never uploaded),
+    // since bold, links, headings and lists are what this editor is for.
     await tab.evaluate(`(async () => {
       const { default: TiptapEditor } = await import('/src/components/reads/TiptapEditor.svelte');
       const host = document.createElement('div');
@@ -101,6 +101,12 @@ async function zapcookingAdapter(z, { surface = 'note' } = {}) {
         host.innerHTML = '';
         window.__article = new TiptapEditor({ target: host, props: { content: '' } });
         for (let i = 0; i < 50 && !(window.__article.getEditor && window.__article.getEditor()); i++) await new Promise((r) => setTimeout(r, 20));
+        // Prosemirror treats a caret move to the document's first line within
+        // 200ms of a focus event as the browser's focus-reset and yanks the
+        // caret back to its own (stale) selection. The adapter focuses right
+        // before a case types, so clear the guard the focus set.
+        const pm = window.__article.getEditor && window.__article.getEditor();
+        if (pm && pm.view && pm.view.input) pm.view.input.lastFocus = 0;
       };
       window.__articleFormatting = (root) => {
         const OK = /^(P|BR|STRONG|EM|B|I|A|H1|H2|H3|UL|OL|LI|BLOCKQUOTE|CODE|PRE|S|HR|SPAN)$/;
@@ -116,10 +122,35 @@ async function zapcookingAdapter(z, { surface = 'note' } = {}) {
     })()`);
     await tab.waitFor(`!!document.querySelector('#__article-host .ProseMirror')`);
     ED = '#__article-host .ProseMirror';
-    serialize = `__article.getEditor().getText({ blockSeparator: '\\n' })`;
+    serialize = `(() => {
+      // The text a reader gets: each block is a line, a blank paragraph is
+      // the blank line it renders, a hard break is a line break. A hard
+      // break after the last character of the final block is the trailing
+      // line the typing or the paste carried.
+      const pm = window.__article.getEditor();
+      const doc = pm.state.doc;
+      const leafText = (leaf) => leaf.type.name === 'hardBreak' ? '\\n' : (leaf.text || '');
+      const parts = [];
+      let lastHadTrailingBreak = false;
+      doc.forEach((node) => {
+        const inner = node.textBetween(0, node.content.size, '\\n', leafText);
+        if (/^\\n+$/.test(inner)) { parts.push(''); return; }
+        lastHadTrailingBreak = /[^\\n]\\n$/.test(inner);
+        parts.push(inner.replace(/\\n$/, ''));
+      });
+      let text = parts.join('\\n');
+      if (lastHadTrailingBreak) text += '\\n';
+      return text;
+    })()`;
     emptyExpr = `__article.getEditor().isEmpty`;
     formattingExpr = `__articleFormatting(ed)`;
-    resetExpr = `(async () => { await __mountArticle(); const ed = document.querySelector(ED); ed.focus(); __article.getEditor().commands.focus('end'); })()`;
+    resetExpr = `(async () => { await __mountArticle(); const ed = document.querySelector(ED); ed.focus(); __article.getEditor().commands.focus('end');
+      // The mount cleared prosemirror's focus guard (see __mountArticle); the
+      // two focus calls here set it again, so clear it last: a caret move to
+      // the first line within 200ms of a focus event would otherwise be read
+      // as the browser's focus-reset and the caret yanked back.
+      const pm = window.__article.getEditor();
+      if (pm && pm.view && pm.view.input) pm.view.input.lastFocus = 0; })()`;
   } else {
     throw new Error('unknown surface ' + surface);
   }
@@ -145,6 +176,7 @@ async function zapcookingAdapter(z, { surface = 'note' } = {}) {
       const empty = ${emptyExpr || `(before !== 'none' && before !== 'normal' && before !== '""')`};
       return { text, empty, focused: document.activeElement === ed, formatting: ${formattingExpr} }; })()`),
     errors: async () => tab.errors.slice(),
+    page: tab, // the driver's page, for probes beyond the case steps
     close: () => tab.close(),
   };
 }
