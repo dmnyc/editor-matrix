@@ -1,5 +1,9 @@
 # Memeify: client-side meme, crop, rotate, and resize/compression editor
 
+**Memeify is an optional add-on, not part of the editor-matrix core.** It is off unless an app
+turns it on; a composer that attaches pictures as they are is complete without it, and nothing
+here applies to an app that does not offer it. See the README's "Core and add-ons".
+
 Memeify lets a person add meme text, crop, rotate, or resize and compress an attached picture
 in the browser before publish. For staged local files it edits the local blob directly; for
 remote image URLs (pasted URLs, GIF-picker URLs, or already-uploaded slots) it downloads the

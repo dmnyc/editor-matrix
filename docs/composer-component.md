@@ -3,7 +3,9 @@
 One composer, built once, used by Sidecar, Zap Cooking (web, iOS, Android), WordsWithZaps and any other Nostr
 client. Every feature Sidecar's composer has is in it, each one an option an app turns on or
 off. editor-matrix is its conformance suite: the editing cases every build passes, and feature
-cases that run only when the feature is on.
+cases that run only when the feature is on. The editing cases are the **core**, required of every
+composer; every feature below is an **add-on**, optional, and an app that leaves one off is not
+failing anything (see the README's "Core and add-ons").
 
 Status: design. The code that becomes the component is Sidecar's composer today
 (`composer-core.js`, with `compose.js` and the side panel's sheet as its two hosts).
