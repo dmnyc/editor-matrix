@@ -186,6 +186,17 @@ the deps fetcher when it next takes the core (it is vendored at `2f8466cc`, befo
 - **Handles:** 8 resize handles (4 corners + 4 edges) plus dragging inside the frame to pan.
   Enforces minimum pixel size (200 px) and max aspect ratio (3:1) during drag. Keyboard nudging
   in Crop mode moves the frame by 2% (5% with Shift).
+- **The stage fits the room it is given, not only the window.** The modal has a height limit
+  and the stage is what gives when the controls grow: opening `More` adds two rows of presets,
+  and a stage sized from the window alone was squeezed below the picture, so a frame on the
+  picture's edges (4:3 on a 4:3 picture) had its top and bottom handles clipped. After sizing,
+  measure the stage's actual inner height and, if it is shorter than the picture, fit the
+  picture to it; do it again when `More` opens or closes, so the picture grows back.
+- **Apply stays in reach on a short window.** Below the height where even the smallest picture
+  and every control fit, the modal scrolls; the row with `Cancel` and `Apply` is held at its
+  bottom edge (`position: sticky`, reaching through the card's bottom padding) and takes a
+  surface and a top rule only while the modal overflows (`.is-overflowing`), so a tall window
+  shows the plain row it always did.
 
 ## Caption text boxes and magnetic snap guides
 
@@ -354,7 +365,8 @@ Sidecar verifies Memeify with:
   `formatZoomLabel`), watermark-free export, `hasUnsavedChanges`, and legibility guards.
 - `test/memeify.browser.test.js` — end-to-end Chrome tests covering staged-only eligibility,
   non-destructive reopen from `originalBlob`, crop presets + disabled state on small images,
-  expandable `More` presets, rotation + reciprocal preset mapping, magnetic snap guides + Alt
+  expandable `More` presets, every crop handle inside the stage with `More` open (and Apply on
+  screen in a 420 px window), rotation + reciprocal preset mapping, magnetic snap guides + Alt
   bypass, 5-box cap, no spurious textarea scrollbar, animated GIF edit & export, reset,
   watermark-free export, composable `Size` tab (static resize/WebP/JPEG/PNG/quality + live byte
   savings + zoom/pan detail inspection + size-only reopen + animated GIF downscale/colors/Half FPS), accidental backdrop-click
