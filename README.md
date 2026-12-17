@@ -1,12 +1,14 @@
-# editor-matrix
+<h1 align="center"><img src="docs/brand/header.png" alt="editor-matrix" width="100%"></h1>
 
-What a text editor must do, written down once and run against every composer we ship.
+The text editing people expect from any social app, written down as a checklist and run
+against every Nostr composer we ship, plus optional add-ons that improve the experience.
 
-Every composer bug that reached users so far was ordinary text editing that nobody had
-checked: a space typed into an empty note vanished, a word typed against a mention joined
+Someone arriving from a mainstream social app expects the box they write in to just work, the
+way TextEdit or Notes does. Many Nostr clients fall short of that, and ours did too until a
+case caught it. Every composer bug that reached our users was ordinary text editing that nobody
+had checked: a space typed into an empty note vanished, a word typed against a mention joined
 the mention, Delete in front of a mention did nothing, rich text dragged in from a web page
-kept its fonts and colors. A person expects any text box to behave the way TextEdit or Notes
-does. This repository is that expectation, as cases a machine can run.
+kept its fonts and colors. This repository is that expectation, as cases a machine can run.
 
 It is used by:
 
@@ -19,7 +21,65 @@ It is used by:
 - The standalone composer component and its mobile versions, as they are built: the cases
   are its conformance spec.
 
-## How it works
+## Core and add-ons
+
+The matrix draws one line through everything a composer does.
+
+| | **Core** | **Add-ons** |
+|---|---|---|
+| What it is | The editing every text box must get right: typing, whitespace, caret movement, selection, deleting, undo and redo, paste, drag and drop, characters and input methods. | Features on top of editing that an app turns on when it fits its use: media and image editing, polls, drafts, articles, recipes, invoice cards and the like. |
+| Required? | Yes. Every composer, in every app. | No. An app that leaves one off loses nothing here. |
+| Checked by | [`cases.js`](cases.js), run against every app. | Each add-on's own spec, and cases that run only when the add-on is on. |
+| A failure means | A bug in the app. | A bug only when the add-on is on, and only against its own spec. |
+
+**Image editing is an add-on, never core.** [Memeify](#memeify) (captions, crop, rotate, resize
+and compress for a picture before it is uploaded) is off unless an app asks for it. A composer
+that attaches pictures as they are is complete, and a composer without Memeify is not behind
+one with it. The same goes for every other row of the add-ons below. The full list of
+add-ons, with the default for each, is in
+[docs/composer-component.md](docs/composer-component.md#features-options).
+
+## Gallery
+
+Sidecar's composer on the desktop, in Chrome: the full-size tab, and the side panel where noted.
+Editing itself is behavior rather than a picture, so these show what is built on top of it.
+The screenshots use test accounts, and the pictures in them are illustrations drawn for the
+purpose.
+
+### Everyday composing
+
+On in a plain note composer.
+
+<table>
+<tr><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-mention-suggest.webp" alt="@-mention suggestions" width="300"><br><b>@-mention suggestions</b><br>Typing "@Bea" opens a suggestion list that finds a followed account by name.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-mention-pill.webp" alt="Mention pills" width="300"><br><b>Mention pills</b><br>A chosen mention becomes an inline pill in the text, and the caret carries on after it.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-emoji-picker.webp" alt="Emoji picker" width="300"><br><b>Emoji picker</b><br>A searchable picker under the toolbar, with a tab for each of the nine groups.</td></tr>
+<tr><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-link-offers.webp" alt="Link cleanup offers" width="300"><br><b>Link cleanup offers</b><br>A link with tracking parameters and a plain http:// link each get a quiet one-tap offer under the editor, never applied unasked.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-media-strip.webp" alt="Attachment strip" width="300"><br><b>Attachment strip</b><br>An attached picture sits in a strip beside the text, held locally until Post, with its ALT badge and remove button.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-alt-text.webp" alt="Alt text" width="300"><br><b>Alt text</b><br>Each attachment can carry a description, with a character counter, published with the picture.</td></tr>
+<tr><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-preview-invoice-code.webp" alt="Preview" width="300"><br><b>Preview</b><br>The Preview tab draws the note as it will read: a Lightning invoice card (amount, memo, expiry, Pay, Copy, QR) and a code block with a copy button.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-send-countdown.webp" alt="Send countdown and review" width="300"><br><b>Send countdown and review</b><br>Post shows the whole note for review with a ring counting down, and Cancel or Post now.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-published-receipt.webp" alt="Publish receipt" width="300"><br><b>Publish receipt</b><br>After posting: the note is live, with Check my note, Copy event ID, Write another and Open saved drafts.</td></tr>
+<tr><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-reply.webp" alt="Replying" width="300"><br><b>Replying</b><br>The note being answered is held above the editor, and the button reads Reply.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-saved-drafts.webp" alt="Saved drafts" width="300"><br><b>Saved drafts</b><br>A note, a poll and an article kept in this browser, each with upload to relays and delete, plus a section for encrypted drafts on relays.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/panel-reply.webp" alt="Side panel: reply" width="300"><br><b>Side panel: reply</b><br>The same composer in the side panel, replying with the note held above the editor and the draft marked Saved.</td></tr>
+<tr><td valign="top" width="33%"><img src="docs/gallery/sidecar/panel-saved-drafts.webp" alt="Side panel: drafts" width="300"><br><b>Side panel: drafts</b><br>Drafts in this browser and drafts on the account's relays, listed under their own headings.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/panel-check-my-note.webp" alt="Side panel: Check my note" width="300"><br><b>Side panel: Check my note</b><br>After posting, which relays serve the note back and which do not, in words.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/panel-compose-menu.webp" alt="Side panel: compose button" width="300"><br><b>Side panel: compose button</b><br>One button offers a note, saved drafts (with a count), a reply to the post on the page, or a comment on the page.</td></tr>
+</table>
+
+### Optional add-ons
+
+Off unless an app turns them on. [Memeify](#memeify) and every other kind of image editing
+sit here, never in the core.
+
+<table>
+<tr><td valign="top" width="33%"><img src="docs/gallery/sidecar/memeify-text.webp" alt="Memeify: text" width="300"><br><b>Memeify: text</b><br>Draggable, resizable caption text on a picture, with font, size, caps, alignment and ink color.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/memeify-crop.webp" alt="Memeify: crop and rotate" width="300"><br><b>Memeify: crop and rotate</b><br>Aspect presets (Free, 1:1, 4:5, 16:9 and more) over a rule-of-thirds grid, rotation, and the resulting pixel size.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/memeify-size.webp" alt="Memeify: size and format" width="300"><br><b>Memeify: size and format</b><br>Output width, format (Auto, WebP, JPEG, PNG) and quality, with a live before and after file size.</td></tr>
+<tr><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-poll.webp" alt="Polls" width="300"><br><b>Polls</b><br>The text becomes the question, with numbered choices, a multiple-choice option, a duration, and a note about clients that cannot show polls.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-proof-of-work.webp" alt="Proof of work" width="300"><br><b>Proof of work</b><br>With 22 bits set, Post mines a nonce in the background, shows bits, elapsed time and the best result so far, and offers Stop mining.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/article-form.webp" alt="Articles: the form" width="300"><br><b>Articles: the form</b><br>A title, cover image, summary, topics, a markdown toolbar and body, with word count and reading time.</td></tr>
+<tr><td valign="top" width="33%"><img src="docs/gallery/sidecar/article-preview.webp" alt="Articles: preview" width="300"><br><b>Articles: preview</b><br>The article as it will read, with title, cover, summary, headings, lists and quotes.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/recipe-form-top.webp" alt="Recipes: title and photos" width="300"><br><b>Recipes: title and photos</b><br>A title, a cover photo with Cover and ALT badges, a picker for more photos, and a summary.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/recipe-form-lists.webp" alt="Recipes: lists and notes" width="300"><br><b>Recipes: lists and notes</b><br>Ingredients and directions are editable lists with drag handles, move up, edit and remove, followed by chef's notes and categories.</td></tr>
+<tr><td valign="top" width="33%"><img src="docs/gallery/sidecar/recipe-preview.webp" alt="Recipes: preview" width="300"><br><b>Recipes: preview</b><br>The recipe drawn from what will be published: cover, summary, category, notes, details, ingredients and directions.</td><td></td><td></td></tr>
+</table>
+
+<table>
+<tr><td valign="top" width="33%"><img src="docs/gallery/sidecar/recipe-category-suggestions.webp" alt="Recipes: category suggestions" width="440"><br><b>Recipes: category suggestions</b><br>Typing "Br" suggests matching categories, each with its emoji.</td><td></td><td></td></tr>
+</table>
+
+
+## The core
+
+The editing every composer must get right, run by `cases.js` with no feature switched on.
+
+### How it works
 
 - **`cases.js`** is the list. A case is steps a person takes and the text the editor must
   hold afterwards, with `‸` where the caret must be (the runner types `‸` and compares). It
@@ -36,7 +96,7 @@ It is used by:
   failure marked `[a bare editor fails too]` is browser behavior the app left unhandled
   (rich text dropped in keeps its formatting); `[app only]` is the app's own bug.
 
-## Running
+### Running
 
 Node 22 or later, Chrome and/or Firefox installed. No dependencies.
 
@@ -56,7 +116,7 @@ fails.
 Firefox has no WebDriver support for drag and drop or input methods; those cases report as
 skipped, never as passed.
 
-## When a case fails
+### When a case fails
 
 1. Check the control column first. `[app only]` is a bug in the app. `[a bare editor fails
    too]` is the browser's default behavior, which the app must still handle when it is
@@ -67,12 +127,12 @@ skipped, never as passed.
    behavior is the reference: macOS and iOS editing for now (Option+arrows stop at word
    ends; an undone delete comes back selected).
 
-## Findings
+### Findings
 
 [docs/findings.md](docs/findings.md) logs each run worth keeping: which app and surface, the
 count before and after a change, which cases a fix turned, and what the matrix could not see.
 
-## Adding cases
+### Adding cases
 
 Add a case whenever a composer bug is found that no case caught, before fixing it, so the
 case is seen to fail first. Keep cases app-neutral; behavior only one app has (mention
@@ -80,20 +140,28 @@ pills, attachment offers) belongs in that app's own tests. See
 [docs/writing-an-adapter.md](docs/writing-an-adapter.md) for the step vocabulary and for
 adding an app, including native runners.
 
-## The editor lab
+## Add-ons
 
-[lab/](lab/README.md) checks what a composer signs rather than what it holds: it drives an app
-through every feature against a local relay and Blossom server of its own, checks each signed
-event against the NIPs and the recipe fixtures, and writes down every event it signed.
+Optional features, each specified on its own. An app implements the ones it wants, and when
+it does, builds them to the spec so they behave the same everywhere.
 
-## Memeify
+| Add-on | Specified in | Default |
+|---|---|---|
+| Memeify: captions, crop, rotate, resize and compress for a picture | [docs/memeify-spec.md](docs/memeify-spec.md) | off |
+| Lightning invoice cards in previews | [docs/lightning-invoice-spec.md](docs/lightning-invoice-spec.md) | on |
+| Recipe composer | [recipes/](recipes/README.md) | off |
+| Polls, long-form articles, proof of work, NIP-37 relay drafts, link cards, GIF search, account picker | [docs/composer-component.md](docs/composer-component.md#features-options) | off |
+| Mentions, drafts, media upload, quotes, replies, the review countdown | [docs/composer-component.md](docs/composer-component.md#features-options) | on in a plain note composer |
 
-[docs/memeify-spec.md](docs/memeify-spec.md) specifies the client-side meme caption, crop, and
-rotate editor for staged local images (including animated local GIFs): eligibility,
-non-destructive storage, state schema, crop guardrails, snap guides, 17 bundled fonts, adaptive
-light/dark corner watermark with editor/export parity, and conformance checks.
+### Memeify
 
-## Lightning invoices
+[docs/memeify-spec.md](docs/memeify-spec.md) specifies the client-side editor for staged local
+images (including animated local GIFs) and remote image URLs: meme captions, crop, rotate, and
+resize and compression. It covers eligibility, non-destructive storage that keeps the
+untouched original, the state schema, crop guardrails, snap guides, 17 bundled fonts, an
+export with no watermark that matches the editor, and conformance checks.
+
+### Lightning invoices
 
 [docs/lightning-invoice-spec.md](docs/lightning-invoice-spec.md) specifies BOLT11 Lightning
 invoice card rendering in composer previews and context strips (matching Zap Cooking web's
@@ -101,15 +169,21 @@ invoice card rendering in composer previews and context strips (matching Zap Coo
 fallback, card layout, preview-inert Pay pill, lazy uppercase inline QR, and cross-app porting
 notes for Sidecar, Zap Cooking, and WordsWithZaps.
 
-## Findings the cases cannot run
-
-[docs/composer-findings.md](docs/composer-findings.md) lists what a case cannot check, such as where the caret is
-drawn or what a reply publishes, with the rule each one needs and its state in each app.
-
-## Recipe composers
+### Recipe composers
 
 The four apps that publish Zap Cooking recipes keep their recipe composers in step through
 [recipes/](recipes/README.md): the rule they follow, a table of every recipe-composer behavior
 with its state in each app, the exact events a recipe's fields must publish as
 (`recipes/fixtures.json`), and the one list of categories with their emoji
 (`recipes/categories.json`).
+
+## The editor lab
+
+[lab/](lab/README.md) checks what a composer signs rather than what it holds: it drives an app
+through every feature against a local relay and Blossom server of its own, checks each signed
+event against the NIPs and the recipe fixtures, and writes down every event it signed.
+
+## Findings the cases cannot run
+
+[docs/composer-findings.md](docs/composer-findings.md) lists what a case cannot check, such as where the caret is
+drawn or what a reply publishes, with the rule each one needs and its state in each app.

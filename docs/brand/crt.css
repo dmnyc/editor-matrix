@@ -1,0 +1,23 @@
+/* Brand graphics: green phosphor on a monochrome CRT, an underline cursor.
+   Render with ./render.sh. The wordmark font ("6809 Chargen") is installed locally and is
+   not redistributed; only the rendered PNGs are committed. */
+:root { --g: #39ff6e; --g-dim: #1fa84a; --g-faint: #146b30; --bg: #010a03; }
+* { box-sizing: border-box; margin: 0; }
+html, body { background: var(--bg); }
+body { position: relative; overflow: hidden; color: var(--g);
+  font-family: "6809 Chargen", "Press Start 2P", Menlo, monospace; }
+/* the tube: a soft glow in the middle, dark corners */
+body::before { content: ""; position: absolute; inset: 0; z-index: 0;
+  background: radial-gradient(ellipse at 50% 45%, #0c3a1a 0%, #062411 40%, #010a03 85%); }
+/* scanlines and vignette over everything */
+body::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  background:
+    repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0, rgba(0,0,0,0) 2px, rgba(0,0,0,.28) 3px, rgba(0,0,0,0) 4px),
+    radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 55%, rgba(0,0,0,.65) 100%); }
+.screen { position: relative; z-index: 2; }
+.glow { text-shadow: 0 0 6px rgba(57,255,110,.9), 0 0 22px rgba(57,255,110,.45), 0 0 60px rgba(57,255,110,.25); }
+.dim { color: var(--g-dim); text-shadow: 0 0 8px rgba(31,168,74,.6); }
+.faint { color: var(--g-faint); }
+/* the underline cursor sits on the baseline, one character wide */
+.cur { display: inline-block; width: .62em; height: .11em; margin-left: .08em; background: var(--g);
+  box-shadow: 0 0 8px rgba(57,255,110,.95), 0 0 26px rgba(57,255,110,.6); vertical-align: baseline; }
