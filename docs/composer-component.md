@@ -167,7 +167,7 @@ on; an app turns on what fits its use.
   behavior. `ring` (Sidecar on the desktop) shows a ring counting down with Cancel and Post now
   beside it. `bar` (the Zap Cooking monocomposer and Sidecar on iOS) turns the Post button into
   a wide bar that fills left to right as the seconds run ("Post now (Ns)"; pressing it skips the
-  wait) with a red Cancel pill beside it. In either style the countdown's on/off and length are
+  wait) with a round red Cancel button (an X in a circle) beside it. In either style the countdown's on/off and length are
   the account's one setting, nothing is signed until the count runs out, and a canceled post
   never reaches the signer.
 - `duplicateGuard` [on]: the same note twice in a row is caught.
