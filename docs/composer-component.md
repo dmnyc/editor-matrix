@@ -157,9 +157,19 @@ on; an app turns on what fits its use.
   the relays is read: each relay on its own, paged, without `#k`.
 - `relayDrafts` [off]: NIP-37 drafts on the user's private relays, explicit, never automatic.
 - `pow` [off]: proof of work, cancellable.
-- `sendDelay` [on]: the review countdown before an irreversible publish (notes; staged pictures
-  upload before the countdown starts so the review shows the links it will carry; articles and
-  recipes always review without one).
+- `sendDelay` [on]: the review countdown before an irreversible publish. Optional, but
+  recommended: a published kind 1 note is effectively permanent, since a delete request (NIP-09)
+  only asks relays and clients to drop it and copies may already be out, so the countdown is the
+  one chance to read it and cancel. It applies to notes: staged pictures upload before the
+  countdown starts so the review shows the links it will carry, and articles and recipes always
+  review without one.
+- `countdownStyle` [`ring`] (needs `sendDelay`): how the countdown is drawn. Two styles, the same
+  behavior. `ring` (Sidecar on the desktop) shows a ring counting down with Cancel and Post now
+  beside it. `bar` (the Zap Cooking monocomposer and Sidecar on iOS) turns the Post button into
+  a wide bar that fills left to right as the seconds run ("Post now (Ns)"; pressing it skips the
+  wait) with a red Cancel pill beside it. In either style the countdown's on/off and length are
+  the account's one setting, nothing is signed until the count runs out, and a canceled post
+  never reaches the signer.
 - `duplicateGuard` [on]: the same note twice in a row is caught.
 - `relayReport` [on]: which relays took the note, which refused, and why, in words, plus "Check
   my note" to ask each relay directly whether it serves the published event back.

@@ -42,9 +42,10 @@ add-ons, with the default for each, is in
 ## Gallery
 
 Sidecar's composer on the desktop, in Chrome: the full-size tab, and the side panel where noted.
-Editing itself is behavior rather than a picture, so these show what is built on top of it.
-The screenshots use test accounts, and the pictures in them are illustrations drawn for the
-purpose.
+The countdown section also shows the Zap Cooking monocomposer and Sidecar on iOS, whose composers
+use the bar. Editing itself is behavior rather than a picture, so these show what is built on
+top of it.
+The screenshots use test accounts and photos from Unsplash, credited below.
 
 ### Everyday composing
 
@@ -53,9 +54,21 @@ On in a plain note composer.
 <table>
 <tr><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-mention-suggest.webp" alt="@-mention suggestions" width="300"><br><b>@-mention suggestions</b><br>Typing "@Bea" opens a suggestion list that finds a followed account by name.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-mention-pill.webp" alt="Mention pills" width="300"><br><b>Mention pills</b><br>A chosen mention becomes an inline pill in the text, and the caret carries on after it.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-emoji-picker.webp" alt="Emoji picker" width="300"><br><b>Emoji picker</b><br>A searchable picker under the toolbar, with a tab for each of the nine groups.</td></tr>
 <tr><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-link-offers.webp" alt="Link cleanup offers" width="300"><br><b>Link cleanup offers</b><br>A link with tracking parameters and a plain http:// link each get a quiet one-tap offer under the editor, never applied unasked.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-media-strip.webp" alt="Attachment strip" width="300"><br><b>Attachment strip</b><br>An attached picture sits in a strip beside the text, held locally until Post, with its ALT badge and remove button.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-alt-text.webp" alt="Alt text" width="300"><br><b>Alt text</b><br>Each attachment can carry a description, with a character counter, published with the picture.</td></tr>
-<tr><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-preview-invoice-code.webp" alt="Preview" width="300"><br><b>Preview</b><br>The Preview tab draws the note as it will read: a Lightning invoice card (amount, memo, expiry, Pay, Copy, QR) and a code block with a copy button.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-send-countdown.webp" alt="Send countdown and review" width="300"><br><b>Send countdown and review</b><br>Post shows the whole note for review with a ring counting down, and Cancel or Post now.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-published-receipt.webp" alt="Publish receipt" width="300"><br><b>Publish receipt</b><br>After posting: the note is live, with Check my note, Copy event ID, Write another and Open saved drafts.</td></tr>
-<tr><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-reply.webp" alt="Replying" width="300"><br><b>Replying</b><br>The note being answered is held above the editor, and the button reads Reply.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-saved-drafts.webp" alt="Saved drafts" width="300"><br><b>Saved drafts</b><br>A note, a poll and an article kept in this browser, each with upload to relays and delete, plus a section for encrypted drafts on relays.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/panel-reply.webp" alt="Side panel: reply" width="300"><br><b>Side panel: reply</b><br>The same composer in the side panel, replying with the note held above the editor and the draft marked Saved.</td></tr>
-<tr><td valign="top" width="33%"><img src="docs/gallery/sidecar/panel-saved-drafts.webp" alt="Side panel: drafts" width="300"><br><b>Side panel: drafts</b><br>Drafts in this browser and drafts on the account's relays, listed under their own headings.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/panel-check-my-note.webp" alt="Side panel: Check my note" width="300"><br><b>Side panel: Check my note</b><br>After posting, which relays serve the note back and which do not, in words.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/panel-compose-menu.webp" alt="Side panel: compose button" width="300"><br><b>Side panel: compose button</b><br>One button offers a note, saved drafts (with a count), a reply to the post on the page, or a comment on the page.</td></tr>
+<tr><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-preview-invoice-code.webp" alt="Preview" width="300"><br><b>Preview</b><br>The Preview tab draws the note as it will read: a Lightning invoice card (amount, memo, expiry, Pay, Copy, QR) and a code block with a copy button.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-published-receipt.webp" alt="Publish receipt" width="300"><br><b>Publish receipt</b><br>After posting: the note is live, with Check my note, Copy event ID, Write another and Open saved drafts.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-reply.webp" alt="Replying" width="300"><br><b>Replying</b><br>The note being answered is held above the editor, and the button reads Reply.</td></tr>
+<tr><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-saved-drafts.webp" alt="Saved drafts" width="300"><br><b>Saved drafts</b><br>A note, a poll and an article kept in this browser, each with upload to relays and delete, plus a section for encrypted drafts on relays.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/panel-reply.webp" alt="Side panel: reply" width="300"><br><b>Side panel: reply</b><br>The same composer in the side panel, replying with the note held above the editor and the draft marked Saved.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/panel-saved-drafts.webp" alt="Side panel: drafts" width="300"><br><b>Side panel: drafts</b><br>Drafts in this browser and drafts on the account's relays, listed under their own headings.</td></tr>
+<tr><td valign="top" width="33%"><img src="docs/gallery/sidecar/panel-check-my-note.webp" alt="Side panel: Check my note" width="300"><br><b>Side panel: Check my note</b><br>After posting, which relays serve the note back and which do not, in words.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/panel-compose-menu.webp" alt="Side panel: compose button" width="300"><br><b>Side panel: compose button</b><br>One button offers a note, saved drafts (with a count), a reply to the post on the page, or a comment on the page.</td><td></td></tr>
+</table>
+
+### Send countdown: ring or bar
+
+The review countdown is optional but recommended. A published kind 1 note is effectively
+permanent, since a delete request only asks relays and clients to drop it, so the countdown is
+the one chance to read the note and cancel. It can be drawn as a ring or as a bar; the behavior
+is the same.
+
+<table>
+<tr><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-send-countdown.webp" alt="Ring: Sidecar on the desktop" width="300"><br><b>Ring: Sidecar on the desktop</b><br>Post shows the whole note for review with a ring counting down, and Cancel or Post now.</td><td valign="top" width="33%"><img src="docs/gallery/zapcooking-web/countdown-bar.webp" alt="Bar: Zap Cooking monocomposer" width="300"><br><b>Bar: Zap Cooking monocomposer</b><br>The Post button becomes a bar that fills as the seconds run ("Post now (8s)"; press it to skip the wait), with a red Cancel pill beside it.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar-ios/countdown-bar.webp" alt="Bar: Sidecar on iOS" width="300"><br><b>Bar: Sidecar on iOS</b><br>The same bar on the phone, beside the Cancel pill, with the note's preview in view.</td></tr>
+<tr><td valign="top" width="33%"><img src="docs/gallery/zapcooking-web/post-idle.webp" alt="Before posting" width="300"><br><b>Before posting</b><br>The monocomposer with no countdown running: one full-width Post button.</td><td valign="top" width="33%"><img src="docs/gallery/zapcooking-web/countdown-settings.webp" alt="Countdown setting" width="300"><br><b>Countdown setting</b><br>The clock button opens the on/off checkbox and the length presets.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar-ios/countdown-setting.webp" alt="Countdown setting on iOS" width="300"><br><b>Countdown setting on iOS</b><br>The same setting in the iOS app: a switch and 5, 10, 15, 25 and 30 second presets.</td></tr>
 </table>
 
 ### Optional add-ons
@@ -74,6 +87,12 @@ sit here, never in the core.
 <tr><td valign="top" width="33%"><img src="docs/gallery/sidecar/recipe-category-suggestions.webp" alt="Recipes: category suggestions" width="440"><br><b>Recipes: category suggestions</b><br>Typing "Br" suggests matching categories, each with its emoji.</td><td></td><td></td></tr>
 </table>
 
+### Photo credits
+
+Photos from [Unsplash](https://unsplash.com?utm_source=editor-matrix&utm_medium=referral): the pier by
+[Pietro De Grandi](https://unsplash.com/@peter_mc_greats?utm_source=editor-matrix&utm_medium=referral), the pumpkin-shaped loaf by
+[Jana Ohajdova](https://unsplash.com/@jankao?utm_source=editor-matrix&utm_medium=referral), and the kitchen window by
+[Chris Linnett](https://unsplash.com/@chrislinnett?utm_source=editor-matrix&utm_medium=referral).
 
 ## The core
 
@@ -151,7 +170,11 @@ it does, builds them to the spec so they behave the same everywhere.
 | Lightning invoice cards in previews | [docs/lightning-invoice-spec.md](docs/lightning-invoice-spec.md) | on |
 | Recipe composer | [recipes/](recipes/README.md) | off |
 | Polls, long-form articles, proof of work, NIP-37 relay drafts, link cards, GIF search, account picker | [docs/composer-component.md](docs/composer-component.md#features-options) | off |
-| Mentions, drafts, media upload, quotes, replies, the review countdown | [docs/composer-component.md](docs/composer-component.md#features-options) | on in a plain note composer |
+| Mentions, drafts, media upload, quotes, replies, the review countdown (drawn as a ring or as a bar) | [docs/composer-component.md](docs/composer-component.md#features-options) | on in a plain note composer |
+
+The review countdown is optional but recommended. A published kind 1 note is effectively
+permanent: a delete request only asks relays and clients to drop it, and copies may already be
+out. A countdown is the one chance to read the note and cancel before it leaves.
 
 ### Memeify
 
