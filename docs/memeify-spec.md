@@ -165,8 +165,13 @@ remote-image row buttons, quoted article cards, and BlurHash `imeta` previews) a
   - Storing `maxEdge` rather than raw pixel `W × H` lets resize compose cleanly with later rotations or crop aspect changes.
 - `adjust` (Zap Cooking `Adjust` tab): `null` (untouched) or a sparse object of active
   photo adjustments — integer sliders `brightness`, `contrast`, `saturation`, `warmth`
-  (`-100..100`), `vignette`, `sharpness` (`0..100`), plus boolean flags `sepia` and `invert`
-  (defaults of `0` / `false` are omitted). Sidecar instead stores `color` (`{ saturation: 0..100, tone }`, from Sidecar #837); see **Photo adjustments (`Adjust` mode)** below and [handoff-sidecar-memeify-adjust.md](handoff-sidecar-memeify-adjust.md).
+  (`-100..100`), `vignette`, `sharpness` (`0..100`), optional `sepia` variant id
+  (`"classic"`, `"warm"`, `"faded"`, `"deep"`; legacy `true` normalizes to `"classic"`),
+  optional `sepiaAmount` (`0..100`, omitted at default `100` or when `sepia` is unset), and
+  optional boolean `invert` (`true` only; defaults are omitted). Sidecar currently stores
+  `color` (`{ saturation: 0..100, tone }`, from Sidecar #837); see **Photo adjustments
+  (`Adjust` mode)** below and
+  [handoff-sidecar-memeify-adjust.md](handoff-sidecar-memeify-adjust.md).
 - `hasMemeEdits(state)` is true iff any box has non-whitespace text, `crop` is non-null,
   `rotate !== 0`, `hasAdjustEdits(adjust)` (or `hasColorEdits(color)`) is true, or
   `hasOutputEdits(output)` is true. Applying with no edits behaves like Reset (clears edits
@@ -282,9 +287,12 @@ filters.
 - **Quick-toggle pills & reset:**
   - `B&W` sets `saturation = -100` and clears `sepia`, remembering the prior saturation so
     toggling off restores it.
-  - `Sepia` applies Sidecar #837's `Classic` darkroom quadratic Bézier LUT
-    (`shadow [24, 15, 8] → mid [142, 108, 74] → highlight [250, 240, 222]`) and clears `B&W`
-    (restoring prior saturation if it was `-100`).
+  - `Sepia` toggles sepia grading on/off (`aria-expanded`), clears `B&W` (restoring prior
+    saturation if it was `-100`), and conditionally reveals a compact **Sepia tray** right
+    below the pills with Sidecar #837's 4 darkroom quadratic Bézier grades (`Classic`,
+    `Amber` / `warm`, `Faded`, `Espresso` / `deep`, each with its color swatch) plus a
+    `Strength` (`0–100%`, double-click to reset to `100%`) blend slider. Toggling the tray
+    re-runs `sizeStage()` so the stage stays cleanly fitted and `Apply` stays on screen.
   - `Invert` flips RGB around `255` (`255 - c`, alpha preserved) **before** `Vignette` so
     corners still darken cleanly on inverted images; stacks with `B&W`, `Sepia`, and every
     slider.

@@ -38,7 +38,8 @@ Store a sparse `adjust` object (or `null` when untouched) alongside `rotate`, `c
     "warmth": 32,
     "vignette": 38,
     "sharpness": 35,
-    "sepia": false,
+    "sepia": "warm",
+    "sepiaAmount": 75,
     "invert": false
   },
   "output": null,
@@ -46,10 +47,10 @@ Store a sparse `adjust` object (or `null` when untouched) alongside `rotate`, `c
 }
 ```
 
-- `normalizeAdjust(adjust)` rounds and clamps each numeric field to its range (`brightness`, `contrast`, `saturation`, `warmth` in `-100..100`; `vignette`, `sharpness` in `0..100`), omits any field equal to `0`, keeps `sepia: true` / `invert: true` only when strictly `true`, and returns `null` when the object is empty.
-- **Backward compatibility with Sidecar `#837` (`meme.color`):** in `deserializeState(meme)`, if `meme.adjust` is absent and `meme.color` is present, migrate it transparently so existing IndexedDB drafts never lose edits:
+- `normalizeAdjust(adjust)` rounds and clamps each numeric field to its range (`brightness`, `contrast`, `saturation`, `warmth` in `-100..100`; `vignette`, `sharpness` in `0..100`), omits any field equal to `0`, validates `sepia` against `SEPIA_TONE_SET` (`'classic' | 'warm' | 'faded' | 'deep'`, mapping legacy `true` → `'classic'`), clamps optional `sepiaAmount` to `0..100` (omitted at `100` or when `sepia` is absent), keeps `invert: true` only when strictly `true`, and returns `null` when the object is empty.
+- **Lossless 1:1 migration from Sidecar `#837` (`meme.color`):** in `deserializeState(meme)`, if `meme.adjust` is absent and `meme.color` is present, migrate it transparently with zero fidelity loss:
   - `color.saturation` (`0..100`, default `100`) → `adjust.saturation = Math.round(clamp(color.saturation, 0, 100)) - 100` (so `0%` becomes `-100` B&W and `100%` omits `saturation`).
-  - `color.tone` (`classic` / `warm` / `faded` / `deep`) → `adjust.sepia = true` (or keep `#837`'s 4 tone LUTs if Sidecar wants to preserve named sepia grades).
+  - `color.tone` (`classic` / `warm` / `faded` / `deep`) → `adjust.sepia = color.tone` (exact same 4 tone ids and quadratic Bézier LUTs).
 
 ### Pipeline order & exact pixel math (`applyAdjustFilter(rgba, width, height, adjust)`)
 
@@ -72,9 +73,9 @@ Captions always render **after** adjustments so text remains sharp and unaffecte
    - `lumN = clamp((0.2126 * r + 0.7152 * g + 0.0722 * b) / 255, 0, 1)`
    - `t = 2 * lumN - 1; wScale = 1 - t * t * t * t`
    - `r += wVal * 28 * wScale; g += wVal * 6 * wScale; b -= wVal * 28 * wScale`
-4. **Sepia** (`norm.sepia === true`):
-   - Exact same `Classic` darkroom quadratic Bézier LUT from Sidecar `#837`:
-     `shadow [24, 15, 8] → mid [142, 108, 74] → highlight [250, 240, 222]` indexed by BT.709 luminance `0..255`.
+4. **Sepia** (`norm.sepia` in `'classic' | 'warm' | 'faded' | 'deep'`, `sepiaAmt = (norm.sepiaAmount ?? 100) / 100`):
+   - Exact same 4 darkroom quadratic Bézier LUTs from Sidecar `#837` (`Classic`, `Amber`/`warm`, `Faded`, `Espresso`/`deep`), indexed by BT.709 luminance `0..255`.
+   - When `sepiaAmt < 1`, linearly blends original RGB toward the LUT output (`c = c + (lutC - c) * sepiaAmt`).
 5. **Saturation** (`sVal = saturation / 100`, `sat = 1 + sVal`):
    - Runs **after** Sepia (matching `#837`) so users can mute or boost sepia intensity if desired.
    - `lum = 0.2126 * r + 0.7152 * g + 0.0722 * b`
@@ -96,7 +97,8 @@ Captions always render **after** adjustments so text remains sharp and unaffecte
 - **Per-slider reset:** double-clicking any slider or its label resets that channel to `0`.
 - **Quick-toggle row (`.meme-color-actions`):**
   - `B&W` (`aria-pressed`): toggles `saturation: -100` and clears `sepia: false`; remembers `preBwSaturation` so toggling off restores the user's prior saturation.
-  - `Sepia` (`aria-pressed`): toggles `sepia: true/false`; if `saturation === -100` when turning `Sepia` on, restores `preBwSaturation` so sepia renders warm instead of grayscale.
+  - `Sepia` (`aria-pressed`, `aria-expanded`): toggles sepia on/off (remembering the last chosen variant, defaulting to `'classic'`); if `saturation === -100` when turning `Sepia` on, restores `preBwSaturation` so sepia renders warm instead of grayscale.
+  - **Conditional Sepia tray (`.meme-sepia-tray`, hidden when Sepia is off):** reveals Sidecar's 4 swatch buttons (`.meme-tone-group` / `.meme-tone-btn` / `.meme-tone-swatch`, already in `styles.css`) for `Classic`, `Amber`, `Faded`, and `Espresso` alongside a `Strength` (`0–100%`, double-click resets to `100%`) slider. Toggling visibility calls `sizeStage()` so short viewports never clip the canvas or `Apply`.
   - `Invert` (`aria-pressed`): toggles `invert: !curInvert`; stacks cleanly with `B&W`, `Sepia`, and every slider.
   - `Reset adjustments` (`.meme-color-reset`, `margin-inline-start: auto`): hidden when `!hasAdjustEdits(adjust)`.
 - **Reopen mode & dirty guard:**
@@ -147,7 +149,7 @@ Captions always render **after** adjustments so text remains sharp and unaffecte
 
 ### i18n keys (`locales/`)
 
-Add strings for: `Adjust`, `Brightness`, `Contrast`, `Saturation`, `Warmth`, `Vignette`, `Sharpness`, `B&W`, `Sepia`, `Invert`, `Reset adjustments`, `Double-click to reset`.
+Add strings for: `Adjust`, `Brightness`, `Contrast`, `Saturation`, `Warmth`, `Vignette`, `Sharpness`, `B&W`, `Sepia`, `Sepia style`, `Sepia strength`, `Strength`, `Invert`, `Reset adjustments`, `Double-click to reset` (`Classic`, `Amber`, `Faded`, `Espresso` are already in `#837`).
 
 ---
 
