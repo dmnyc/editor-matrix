@@ -106,10 +106,9 @@ every pasted URL into IndexedDB, remote URLs convert lazily:
 Sidecar #805), busy state included, keyed by URL so every button for that link shows it. The
 page hands in only how a link is read, as `fetchRemoteImage(url)` in the core's deps: Sidecar's
 pages pass `fetchRemoteImageForMemeify`, and a web app passes its CORS-first fetch with the
-same-origin proxy behind it. Zap Cooking web has its own copy of the flow in
-`src/lib/sidecar/mount.ts` (`openMemeifyFor`), which opens on the raw bytes without preparing
-them. It moves to `memeifySlot` with its `fetchRemoteImageForMemeify` from `remoteImage.ts` as
-the deps fetcher when it next takes the core (it is vendored at `2f8466cc`, before #805).
+same-origin proxy behind it. Zap Cooking web synced `composer-core.js` to Sidecar `d8bae890` (taking `memeifySlot`,
+remote-image row buttons, quoted article cards, and BlurHash `imeta` previews) and passes its
+`fetchRemoteImageForMemeify` fetcher in `src/lib/sidecar/mount.ts`.
 
 ## Structured state schema (`version: 1`)
 
@@ -118,6 +117,7 @@ the deps fetcher when it next takes the core (it is vendored at `2f8466cc`, befo
   "version": 1,
   "rotate": 0,
   "crop": null,
+  "adjust": null,
   "output": null,
   "boxes": [
     {
@@ -163,9 +163,14 @@ the deps fetcher when it next takes the core (it is vendored at `2f8466cc`, befo
   - Static images only: `format` (`"image/webp"`, `"image/jpeg"`, or `"image/png"`; omitted for `"auto"`) and `quality` (rounded to 2 decimals in `[0.30, 0.95]`, omitted when equal to `DEFAULT_QUALITY = 0.92`).
   - Animated GIFs only: `gifColors` (`128` or `64`; omitted when `256`) and `gifHalfFps` (`true` to drop every other frame and merge delays onto kept frames; omitted when false).
   - Storing `maxEdge` rather than raw pixel `W × H` lets resize compose cleanly with later rotations or crop aspect changes.
+- `adjust` (Zap Cooking `Adjust` tab): `null` (untouched) or a sparse object of active
+  photo adjustments — integer sliders `brightness`, `contrast`, `saturation`, `warmth`
+  (`-100..100`), `vignette`, `sharpness` (`0..100`), plus boolean flags `sepia` and `invert`
+  (defaults of `0` / `false` are omitted). Sidecar instead stores `color` (`{ saturation: 0..100, tone }`, from Sidecar #837); see **Photo adjustments (`Adjust` mode)** below and [handoff-sidecar-memeify-adjust.md](handoff-sidecar-memeify-adjust.md).
 - `hasMemeEdits(state)` is true iff any box has non-whitespace text, `crop` is non-null,
-  `rotate !== 0`, or `hasOutputEdits(output)` is true. Applying with no edits behaves like
-  Reset (clears edits and restores the original).
+  `rotate !== 0`, `hasAdjustEdits(adjust)` (or `hasColorEdits(color)`) is true, or
+  `hasOutputEdits(output)` is true. Applying with no edits behaves like Reset (clears edits
+  and restores the original).
 
 ## Geometry, rotation, and crop guardrails
 
@@ -218,24 +223,18 @@ the deps fetcher when it next takes the core (it is vendored at `2f8466cc`, befo
   - `white`: fill `#ffffff`, stroke `#000000`
   - `black`: fill `#111111`, stroke `#ffffff`
   - `yellow`: fill `#ffd83d`, stroke `#000000`
-- **Bundled local fonts (`MEME_FONTS` — 17 faces, zero external requests):**
-  1. `oswald` — Oswald (`Oswald`, 700)
-  2. `bangers` — Bangers (`Bangers`, 400)
-  3. `rowdies` — Rowdies (`Rowdies`, 700)
-  4. `archivo` — Archivo (`Archivo`, 800)
-  5. `manrope` — Manrope (`Manrope`, 700)
-  6. `comic-neue` — Comic Neue (`Comic Neue`, 700)
-  7. `special-elite` — Special Elite (`Special Elite`, 400)
-  8. `fascinate` — Fascinate (`Fascinate`, 400)
-  9. `limelight` — Limelight (`Limelight`, 400)
-  10. `film-noir` — Film Noir (`Noto Serif Display Condensed`, 800)
-  11. `yuji-syuku` — Yuji Syuku (`Yuji Syuku`, 400)
-  12. `cinzel` — Cinzel (`Cinzel`, 700)
-  13. `im-fell` — IM FELL English (`IM FELL English SC`, 400)
-  14. `syncopate` — Syncopate (`Syncopate`, 700)
-  15. `nixie-gothic` — Nixie Gothic (`Nixie Gothic`, 400)
-  16. `fraunces` — Fraunces (`Fraunces`, 700)
-  17. `playfair` — Playfair Display (`Playfair Display`, 700)
+- **Bundled local fonts (`MEME_FONTS` — zero external requests, app-curated):** every app
+  bundles its own local `.woff2` files and `@font-face` rules so Memeify never fetches Google
+  Fonts or third-party CDNs, and `clampBox` falls back to `MEME_FONTS[0]` (`oswald`) for any
+  unknown font id.
+  - **Sidecar (17 faces):** `oswald`, `bangers`, `rowdies`, `archivo` (800), `manrope`,
+    `comic-neue`, `special-elite`, `fascinate`, `limelight`, `film-noir` (`Noto Serif Display
+    Condensed`, 800), `yuji-syuku`, `cinzel`, `im-fell` (`IM FELL English SC`), `syncopate`,
+    `nixie-gothic`, `fraunces`, `playfair`.
+  - **Zap Cooking (11 curated kitchen & display faces):** `oswald` (700), `manrope` (700),
+    `rowdies` (700), `comic-neue` (700), `syncopate` (700), `crafty-girls` (400),
+    `croissant-one` (400), `homemade-apple` (400), `delicious-handrawn` (400), `cookie` (400),
+    `cutive-mono` (400).
 - **Word wrap:** wraps on whitespace using `ctx.measureText`, preserves explicit newlines, and
   splits unbroken tokens (URLs, CJK, long hashtags) by grapheme/character when wider than the
   box width.
@@ -256,9 +255,51 @@ the deps fetcher when it next takes the core (it is vendored at `2f8466cc`, befo
   - Arrow-key nudging steps from the rendered box center so reversing direction at any
     clamped edge responds on the first keypress.
 
+## Photo adjustments (`Adjust` mode)
+
+Zap Cooking adds a dedicated **Adjust** tab (alongside `Text`, `Crop & rotate`, and `Size`)
+for non-destructive photo tuning across both static images and animated GIF frames. It sits
+between resize and caption rendering in the pipeline (`rotate → crop → resize → adjust → draw
+captions → encode`), so caption text stays crisp and unaffected by tone, vignette, or invert
+filters.
+
+- **6 sliders in a 3×2 grid** (single-column below 520 px; double-click any label or slider to
+  reset that channel to `0`):
+  - `Brightness` (`-100..+100`): combined gain (`1 + 0.25·b` positive, `1 + 0.45·b` negative)
+    and offset (`b·55`).
+  - `Contrast` (`-100..+100`): scales channels around `128` (`1 + 0.9·c` positive,
+    `1 + 0.65·c` negative).
+  - `Saturation` (`-100..+100`): BT.709 luminance blend (`sat = 1 + s/100`, where `-100`
+    produces neutral grayscale and `+100` doubles chroma).
+  - `Warmth` (`-100..+100`): quartic midtone-weighted temperature shift
+    (`wScale = 1 - (2·lumN - 1)^4`, `+28 R / +6 G / -28 B` scaled by `w·wScale`) so pure
+    blacks and pure whites stay clean instead of yellowing.
+  - `Vignette` (`0..100`): elliptical smoothstep edge darkening starting past normalized radius
+    `0.45` (`vStrength = v·0.68`).
+  - `Sharpness` (`0..100`): 3×3 Gaussian-weighted unsharp mask (`amount = s·1.8`), run only
+    when `sharpness > 0`, skipping transparent pixels and substituting center RGB for
+    transparent neighbors so PNG edges never develop dark halos.
+- **Quick-toggle pills & reset:**
+  - `B&W` sets `saturation = -100` and clears `sepia`, remembering the prior saturation so
+    toggling off restores it.
+  - `Sepia` applies Sidecar #837's `Classic` darkroom quadratic Bézier LUT
+    (`shadow [24, 15, 8] → mid [142, 108, 74] → highlight [250, 240, 222]`) and clears `B&W`
+    (restoring prior saturation if it was `-100`).
+  - `Invert` flips RGB around `255` (`255 - c`, alpha preserved) **before** `Vignette` so
+    corners still darken cleanly on inverted images; stacks with `B&W`, `Sepia`, and every
+    slider.
+  - `Reset adjustments` clears all sliders and toggles (hidden when untouched).
+- **Reopen mode:** opening an adjust-only edit (no caption text and no crop/rotate) opens
+  directly in **Adjust**.
+- **Comparison with Sidecar's `Color` tab (#837):** Sidecar currently ships a narrower `Color`
+  tab (`Saturation 0..100%` + 4 sepia LUT presets: Classic, Amber, Faded, Espresso).
+  [docs/handoff-sidecar-memeify-adjust.md](handoff-sidecar-memeify-adjust.md) specifies how
+  Sidecar can adopt `Adjust` (and accept an optional host `fonts` list) so Zap Cooking can
+  return to verbatim vendoring of `memeify.js`.
+
 ## Size & compression mode (composable with Text and Crop & rotate)
 
-- **Render pipeline order:** `rotate → crop → resize → draw captions → encode`. Caption text
+- **Render pipeline order:** `rotate → crop → resize → adjust/color → draw captions → encode`. Caption text
   renders crisply at the final output resolution instead of being softened by downscaling.
 - **Dimension controls:**
   - Quick longest-edge presets: `Original`, `1600`, `1200`, `800`, `600` for static images;
@@ -340,17 +381,18 @@ the deps fetcher when it next takes the core (it is vendored at `2f8466cc`, befo
 - **Links / attachments drawer button (`.compose-media-meme`):** appears beside "Upload media
   now" on each staged image row and beside "Copy link" on each remote image URL row so keyboard
   and screen-reader users have a direct labeled entry point.
-- **Modal:** opens over the composer with `role="dialog"`, `aria-modal="true"`, three modes
-  (`Text`, `Crop & rotate`, and `Size`), `Rotate` button, `Reset` (only when edited), `Download`, `Cancel`, and
-  `Apply`. Restores focus to the triggering element on close and never mutates the underlying
-  editor selection or draft text.
+- **Modal:** opens over the composer with `role="dialog"`, `aria-modal="true"`, four modes
+  (`Text`, `Crop & rotate`, `Adjust` / `Color`, and `Size`), `Rotate` button, `Reset` (only
+  when edited), `Download`, `Cancel`, and `Apply`. Restores focus to the triggering element on
+  close and never mutates the underlying editor selection or draft text.
   - **Accidental outside-click guard:** when the modal opens, capture a normalized baseline
-    snapshot of `{ rotate, crop, output, boxes }` (ignoring transient box `id`s). On backdrop
-    (`.meme-overlay`) clicks:
+    snapshot of `{ rotate, crop, adjust/color, output, boxes }` (ignoring transient box `id`s).
+    On backdrop (`.meme-overlay`) clicks:
     - Ignore clicks whose `pointerdown` started inside `.meme-modal` so dragging a text
       selection or resize/crop handle onto the backdrop never closes the editor.
     - If `hasUnsavedChanges(current, baseline)` is true (unapplied text, added/removed boxes,
-      font/ink/size/align/caps/width/position edits, crop, rotation, or size/compression), keep the modal open
+      font/ink/size/align/caps/width/position edits, crop, rotation, photo adjustments/color,
+      or size/compression), keep the modal open
       with all unapplied work and cursor position intact, and display a polite inline status
       hint (`role="status"`, `aria-live="polite"`: *"Apply to keep your changes, or Cancel to
       close."*) that clears automatically or on the next edit inside the modal.

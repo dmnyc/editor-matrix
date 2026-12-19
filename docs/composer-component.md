@@ -98,16 +98,19 @@ on; an app turns on what fits its use.
   card's own corners, borders and surface (frosted where blur is available and reduced
   transparency isn't asked for); the line being typed is kept above it.
 - `lightbox` [on]: attachments open full size.
-- `memeify` [off]: client-side meme caption, crop, rotate, and resize/compression editor for
-  staged local images (JPEG, PNG, WebP, and animated local GIFs) and remote image URLs
-  (pasted URLs, already-uploaded URLs, or GIF-picker URLs — fetched on click and lazily
-  staged/rehosted to the author's media server only when edits are applied). Runs
-  non-destructively against `originalBlob` in local storage before upload, supports up to 5
-  caption boxes with magnetic alignment guides, 17 bundled local fonts, expandable crop presets
-  with automatic size-restriction disabling, a composable `Size` mode (dimension downscale,
-  format/quality or GIF colors/Half FPS, live before/after byte readout, and `1×–8×` zoom/pan
-  detail preview of the encoded output), clean watermark-free export, and guards backdrop
-  clicks against discarding unapplied edits.
+- `memeify` [off]: client-side meme caption, crop, rotate, photo adjustment, and
+  resize/compression editor for staged local images (JPEG, PNG, WebP, and animated local GIFs)
+  and remote image URLs (pasted URLs, already-uploaded URLs, or GIF-picker URLs — fetched on
+  click and lazily staged/rehosted to the author's media server only when edits are applied).
+  Runs non-destructively against `originalBlob` in local storage before upload, supports up to
+  5 caption boxes with magnetic alignment guides, app-curated bundled local fonts (Sidecar's 17
+  or Zap Cooking's 11 kitchen/display faces, zero external requests), expandable crop presets
+  with automatic size-restriction disabling, a photo tone/adjustment tab (Sidecar's sepia
+  `Color` mode or Zap Cooking's 6-slider `Adjust` mode with brightness, contrast, saturation,
+  warmth, vignette, sharpness, and `B&W` / `Sepia` / `Invert` quick toggles), a composable
+  `Size` mode (dimension downscale, format/quality or GIF colors/Half FPS, live before/after
+  byte readout, and `1×–8×` zoom/pan detail preview of the encoded output), clean watermark-free
+  export, and guards backdrop clicks against discarding unapplied edits.
   See [docs/memeify-spec.md](memeify-spec.md).
 
 **Notes inside notes**
@@ -167,9 +170,12 @@ on; an app turns on what fits its use.
   behavior. `ring` (Sidecar on the desktop) shows a ring counting down with Cancel and Post now
   beside it. `bar` (the Zap Cooking monocomposer and Sidecar on iOS) turns the Post button into
   a wide bar that fills left to right as the seconds run ("Post now (Ns)"; pressing it skips the
-  wait) with a round red Cancel button (an X in a circle) beside it. In either style the countdown's on/off and length are
-  the account's one setting, nothing is signed until the count runs out, and a canceled post
-  never reaches the signer.
+  wait) with a round red Cancel button (an X in a circle) beside it. In `bar` style, the label
+  must stay legible on both the unfilled track and the filled portion in light and dark themes
+  (for example, a dual-layer `clip-path` label switching between theme foreground over the
+  unfilled track and `--color-on-action` over the filled edge). In either style the countdown's
+  on/off and length are the account's one setting, nothing is signed until the count runs out,
+  and a canceled post never reaches the signer.
 - `duplicateGuard` [on]: the same note twice in a row is caught.
 - `relayReport` [on]: which relays took the note, which refused, and why, in words, plus "Check
   my note" to ask each relay directly whether it serves the published event back.
