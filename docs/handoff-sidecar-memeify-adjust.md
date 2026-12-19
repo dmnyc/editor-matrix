@@ -108,10 +108,12 @@ Captions always render **after** adjustments so text remains sharp and unaffecte
 ### CSS to add to `sidecar/styles.css`
 
 ```css
+.meme-adjust-tools { display: flex; flex-direction: column; gap: 10px; }
+.meme-adjust-tools.hidden { display: none; }
 .meme-adjust-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 14px;
+  gap: 8px 16px;
 }
 .meme-adjust-row {
   display: flex;
@@ -121,7 +123,7 @@ Captions always render **after** adjustments so text remains sharp and unaffecte
   color: var(--text-2);
 }
 .meme-adjust-label {
-  min-width: 66px;
+  min-width: 68px;
   font-weight: 500;
   user-select: none;
   cursor: pointer;
@@ -135,15 +137,50 @@ Captions always render **after** adjustments so text remains sharp and unaffecte
 }
 .meme-adjust-slider:disabled { opacity: 0.4; cursor: not-allowed; }
 .meme-adjust-val {
-  min-width: 30px;
+  min-width: 34px;
   text-align: end;
   font-size: 12px;
   font-weight: 600;
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
+.meme-adjust-tools .meme-color-actions {
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  gap: 8px;
+}
+.meme-sepia-tray {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--velvet-2, rgba(255, 255, 255, 0.04));
+  border: 1px solid var(--border);
+}
+.meme-sepia-tray.hidden { display: none; }
+.meme-sepia-tray .meme-tone-group {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+.meme-sepia-tray .meme-tone-btn {
+  justify-content: center;
+  height: 30px;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+.meme-sepia-amt-row { width: 100%; }
+.meme-sepia-amt-label { min-width: 60px; }
+.meme-sepia-amt-val { min-width: 36px; }
 @media (max-width: 520px) {
   .meme-adjust-grid { grid-template-columns: 1fr; gap: 6px; }
+}
+@media (max-width: 420px) {
+  .meme-sepia-tray .meme-tone-group {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 ```
 
