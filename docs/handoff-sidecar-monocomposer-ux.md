@@ -87,28 +87,33 @@ Sidecar's `longform.js` already has `imagePicker(...)` + `.lf-drop` / `.lf-cover
 
 ---
 
-## 3. iOS-aligned `•••` ("More options") menu, NSFW (NIP-36), and Scheduling
+## 3. Toolbar icon consolidation, PoW repositioning, and the `•••` ("More options") popup menu
 
-### Toolbar layout
-- Left group: compact icon buttons for primary media/compose tools (`Media`, `GIF`, `Emoji`, `Relays` on Notes; `Emoji`, `Relays` on Polls).
-- Right edge: **`•••`** button (`margin-inline-start: auto`) with a small accent indicator dot when any secondary publish option (NSFW, PoW, or Schedule) is active.
-- Above the toolbar (`.mono-opt-chips`): compact removable status chips whenever **Sensitive (NSFW)**, **PoW · N bits**, or a **scheduled timestamp** is active, so nothing stays hidden once the sheet closes.
+### Consolidating the toolbar icon row & repositioning PoW / Countdown
+Previously, the compose toolbar placed Proof of work (the hammer button with its standalone difficulty popover) and the Send countdown timer directly in the bottom icon row alongside Media/GIF/Emoji/Relays, which crowded narrow viewports and split publish modifiers across multiple popovers.
+
+**Consolidate the icon row to this exact structure:**
+- **Left group (primary creation tools only):** compact `42×38px` icon buttons for **`Media`**, **`GIF`**, **`Emoji`**, and **`Relays`** on Notes (and **`Emoji`**, **`Relays`** on Polls).
+  - **Remove** the standalone **Proof of work (hammer)** button and standalone **Send countdown (timer)** button/popover from the main icon row.
+- **Right edge:** a single **`•••`** (`More options`) button (`margin-inline-start: auto`) with a small accent indicator dot in its top-right corner whenever any secondary publish modifier (NSFW, PoW, or Schedule) is active.
+- **Active status chips above the icon row (`.mono-opt-chips`):** whenever **Proof of work** (e.g. `PoW 20b ×` with shield icon), **Sensitive (NSFW)**, or a **scheduled time** is active, render a compact removable pill chip directly above the icon row so active modifiers stay visible and one-tap clearable after the popup closes.
 
 ### Responsive presentation
+- **Desktop (`> 640px`):** anchored popup menu (`width: 352px`) positioned directly above the flush-right `•••` button with a `More options` header and `×` close button, dismissing on Escape or outside click.
 - **Mobile / narrow panel (`<= 640px`):** fixed full-width bottom sheet with dim backdrop, top grabber handle (`36×4px`), `More options` header, and full-width touch rows (`min-height: 48px`) with iOS-style pill switches (`44×26px`).
-- **Desktop (`> 640px`):** anchored popover (`width: 352px`) positioned directly above the `•••` button, dismissing on Escape or outside click.
 
-### Menu rows
+### Menu rows (in order)
 1. **Paste image from clipboard** *(Notes tab only)*: chevron row; calls `navigator.clipboard.read()` for the first `image/*` item, converts it to a `File`, and routes it through the standard note media attachment flow (`stageMedia`).
 2. **Mark as sensitive** *(Notes & Polls)*: iOS pill toggle (`role="switch"`). When enabled, appends the NIP-36 tag `['content-warning', '']` to the event's `tags` array on publish (and scheduled publish), and resets to `false` on successful publish or Clear.
-3. **Proof of work** *(Notes & Polls)*: iOS pill toggle + inline difficulty pills (`16`, `18`, `20`, `22`) revealed when on. Automatically disabled with explanatory subtext when a schedule time is active (cannot mine a future-dated scheduled event client-side before handoff to scheduler).
-4. **Schedule post** *(Notes & Polls, when host provides a scheduler service)*: chevron row drilling into an inline Schedule sub-view with:
-   - `datetime-local` picker bounded by the host's min/max schedule window
-   - Quick preset buttons (`In 1 hour`, `Tomorrow 9 AM`)
-   - `Clear` + `Save` actions
-   - While scheduled: primary submit button reads **`Schedule`** (instead of `Post`), `sendDelay` countdown is skipped, and `pow` is disabled. Resets after successful schedule or Clear.
-5. **Send countdown** *(Notes)*: iOS pill toggle + inline duration pills (`5s`, `10s`, `15s`, `30s`) backed by the existing account countdown preference.
-
+3. **Proof of work** *(Notes & Polls — moved here from the toolbar)*: Shield icon + iOS pill toggle + live difficulty description (e.g. `20 bits · A few seconds, sometimes fifteen.`) + 4-column inline difficulty pills (`16`, `18`, `20`, `22`) revealed when toggled on. Automatically disabled with explanatory subtext when a schedule time is set (cannot mine a future-dated scheduled event client-side before handoff to a scheduler).
+4. **Schedule post** *(Notes & Polls — **unavailable in Sidecar until scheduling is built**)*:
+   > **Sidecar launch note:** Scheduled posting is **not built in Sidecar yet**. Keep this row **hidden / unavailable** in Sidecar (gated behind a host capability / feature flag such as `schedule: false` or omitted when no scheduler service is supplied) until Sidecar's scheduling backend and UI are ready to launch. Do not render a dead or stubbed row in production Sidecar.
+   - **Reserved slot & target behavior (once enabled):** sits between **Proof of work** and **Send countdown** as a chevron row drilling into an inline Schedule sub-view with:
+     - `datetime-local` picker bounded by the host's min/max schedule window
+     - Quick preset buttons (`In 1 hour`, `Tomorrow 9 AM`)
+     - `Clear` + `Save` actions
+     - While scheduled: primary submit button reads **`Schedule`** (instead of `Post`), `sendDelay` countdown is skipped, and `pow` is disabled. Resets after successful schedule or Clear.
+5. **Send countdown** *(Notes — moved here from the toolbar)*: iOS pill toggle + summary subtext (`Wait 10s before sending`) + 4-column inline duration pills (`5s`, `10s`, `15s`, `30s`) backed by the existing account countdown preference.
 ---
 
 ## 4. Floating footer & mobile chrome alignment
@@ -124,7 +129,10 @@ If not already aligned in Sidecar's full-page / narrow-panel composer:
 
 - [ ] `.lf-form .lf-title` uses boxed `22px` (desktop) / `20px` (mobile) styling with visible `1px` border, `10px` radius, `10px 14px` padding, and focus ring on both Recipes and Articles.
 - [ ] Cover picker on Recipes & Articles uses plain upload instructions, click/drop on both empty zone and filled `1.91:1` cover, `.is-uploading` stripes, and `"Or paste an image URL"` disclosure.
-- [ ] Toolbar moves secondary publish modifiers (`NSFW`, `PoW`, `Schedule`, `Send countdown`, clipboard paste) into the flush-right `•••` sheet/popover with active indicator dot and removable status chips above the toolbar.
+- [ ] Main toolbar icon row is consolidated to `[Media] [GIF] [Emoji] [Relays]` on the left (`[Emoji] [Relays]` on Polls) and `•••` flush right; standalone PoW (hammer) and Send countdown (timer) buttons are removed from the toolbar.
+- [ ] `•••` popup menu (popover on desktop `> 640px`, bottom sheet on narrow/mobile `<= 640px`) houses `Paste image from clipboard`, `Mark as sensitive`, `Proof of work` (with inline `16/18/20/22` pills), `Send countdown` (with inline `5s/10s/15s/30s` pills), and reserves row #4 for `Schedule post`.
+- [ ] Active modifiers light the dot on `•••` and render removable status chips (`PoW 20b ×`, `Sensitive (NSFW) ×`, etc.) above the icon row.
+- [ ] `Schedule post` stays **hidden/unavailable in Sidecar** (feature-gated off) until Sidecar's scheduled-posting feature is built and ready to launch.
 - [ ] `Mark as sensitive` emits `['content-warning', '']` (NIP-36) on published kind 1 / poll events and resets after publish/clear.
-- [ ] `Proof of work` disables cleanly while a schedule time is set.
+- [ ] When scheduling is enabled by a host, `Proof of work` disables cleanly while a schedule time is set.
 - [ ] Run `editor-matrix` conformance suite before and after with zero regressions.

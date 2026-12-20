@@ -184,9 +184,10 @@ on; an app turns on what fits its use.
   light a dot on `•••` and render removable status chips above the toolbar.
 - `nsfw` [off]: marks a note or poll as sensitive, appending the NIP-36 `['content-warning', '']`
   tag to the signed event and resetting after publish or clear.
-- `schedule` [off]: schedules a note or poll for future publication (changing the primary CTA
-  to `Schedule`, skipping `sendDelay`, disabling `pow` while a schedule time is active, and
-  supporting dry-run mode).
+- `schedule` [off]: schedules a note or poll for future publication when the host supplies a
+  scheduler service (changing the primary CTA to `Schedule`, skipping `sendDelay`, disabling
+  `pow` while a schedule time is active, and supporting dry-run mode). Remains hidden inside
+  `moreOptions` on hosts that have not built scheduled posting yet (such as Sidecar today).
 - `pow` [off]: proof of work, cancellable (automatically disabled while `schedule` is active).
 - `sendDelay` [on]: the review countdown before an irreversible publish. Optional, but
   recommended: a published kind 1 note is effectively permanent, since a delete request (NIP-09)
