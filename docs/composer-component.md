@@ -157,7 +157,8 @@ on; an app turns on what fits its use.
   again on the next read. A draft keeps one `d` for its whole life, including through an
   autosave. Saved drafts holds 50 set aside. A draft deleted in another app (a blank, an
   encrypted empty draft, or a NIP-09 kind 5) is removed here unless edited since. Every draft on
-  the relays is read: each relay on its own, paged, without `#k`.
+  the relays is read: each relay on its own, paged, without `#k`. The list can be narrowed to one
+  kind (All, Notes, Recipes, Articles, Replies, with counts), and always opens on All.
 - `relayDrafts` [off]: NIP-37 drafts on the user's private relays, explicit, never automatic.
 - `pow` [off]: proof of work, cancellable.
 - `sendDelay` [on]: the review countdown before an irreversible publish. Optional, but
