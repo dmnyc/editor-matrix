@@ -797,17 +797,22 @@ the note someone came back for below the fold.
 
 - **One row of buttons above the list, each with its count:** All, Notes, Recipes, Articles (in the
   app's own word for them: "Reads" in Zap Cooking) and Replies. Polls count as notes.
-- **Only kinds there are drafts of.** With a single kind there is no row at all.
+- **Every kind is there, at zero too.** A kind left out because it has no drafts reads as a filter
+  the app forgot, or as drafts gone missing. Choosing an empty one says so ("No recipe drafts.").
+  Replies may be left out while there are none where reply drafts are not read from relays.
 - **It opens on All, every time.** A filter left on, or one picked from the tab being written in,
-  reads as drafts gone missing. When the last draft of the chosen kind goes, it returns to All.
+  reads as drafts gone missing.
 - **The headings stay.** "In this browser" and "On your relays" still divide what is shown, and the
   filter applies to both. The count on the drafts button is every draft, filtered or not.
 - **For assistive technology** the row is a labeled group, the chosen button says it is pressed
   (`aria-pressed`), and choosing one keeps the keyboard focus on it when the list is redrawn.
 
-**Check.** With two articles and a recipe: All 3, Recipes 1, Articles 2, and no Notes button. Choose
-Articles, close the list and open it: all three are back. Choose Recipes and delete the only one: the
-articles show, with no row.
+- **Drafts that could not be opened are counted.** A signer that refuses leaves a draft out of the
+  list, so the list says how many, and a sync the person asks for asks the signer again at once.
+
+**Check.** With two articles and a recipe: All 3, Notes 0, Recipes 1, Articles 2. Choose Articles, close
+the list and open it: all three are back. Choose Recipes and delete the only one: the list says there
+are no recipe drafts. Refuse to open a note draft: the list says one could not be opened.
 
 **Where it stands.** Zap Cooking web (in testing): `draftsFilterRow` in `src/lib/sidecar/mount.ts`,
 run by `src/lib/sidecar/mountUploads.test.ts`; its `/drafts` page has the same filters, but always
