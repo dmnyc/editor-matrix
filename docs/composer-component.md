@@ -177,7 +177,7 @@ on; an app turns on what fits its use.
   toolbar (rendering as a grabber-handle bottom sheet with dim backdrop on narrow viewports
   `<= 640px`, and an anchored popover above `•••` on desktop). Keeps primary creation tools
   uncluttered on the left (`Media`, `GIF`, `Emoji`, `Relays`) while housing secondary publish
-  options inside one sheet: **Paste image from clipboard** (notes), **Mark as sensitive**
+  options inside one sheet: **Mark as sensitive**
   (`nsfw`, NIP-36), **Proof of work** (toggle + inline difficulty pills, automatically
   disabled when a schedule time is set), **Schedule post** (chevron drilling into a date/time
   picker with quick presets), and **Send countdown** (toggle + duration pills). Active options

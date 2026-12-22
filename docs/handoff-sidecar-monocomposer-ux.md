@@ -15,7 +15,7 @@ During live review of the standalone Monocomposer against iOS and desktop usage,
    - The `Recipe name` / `Article title` input felt visually tight and lacked a clear box outline (`26px`–`32px`, `padding: 4px 0`, bottom-rule only).
    - Cover upload copy and affordances need to be immediately intuitive (no internal placeholder wording), wired to the shared `uploadMedia` port on both Recipes and Reads, and consistent with inline image upload in Reads.
 2. **iOS-aligned `•••` ("More options") overflow menu & missing publish flags:**
-   - Primary creation actions (`Media`, `GIF`, `Emoji`, `Relays`) belong cleanly on the left while secondary publish modifiers (**Paste image from clipboard**, **Mark as sensitive / NSFW**, **Proof of work**, **Schedule post**, **Send countdown**) collapse into a single flush-right `•••` menu — rendered as a grabber-handle bottom sheet on mobile (`<= 640px`) and an anchored popover on desktop (`> 640px`).
+   - Primary creation actions (`Media`, `GIF`, `Emoji`, `Relays`) belong cleanly on the left while secondary publish modifiers (**Mark as sensitive / NSFW**, **Proof of work**, **Schedule post**, **Send countdown**) collapse into a single flush-right `•••` menu — rendered as a grabber-handle bottom sheet on mobile (`<= 640px`) and an anchored popover on desktop (`> 640px`).
    - **Mark as sensitive (NIP-36 `['content-warning', '']`)** and **Schedule post** were missing from the shared toolbar surface.
 
 ---
@@ -103,24 +103,28 @@ Previously, the compose toolbar placed Proof of work (the hammer button with its
 - **Mobile / narrow panel (`<= 640px`):** fixed full-width bottom sheet with dim backdrop, top grabber handle (`36×4px`), `More options` header, and full-width touch rows (`min-height: 48px`) with iOS-style pill switches (`44×26px`).
 
 ### Menu rows (in order)
-1. **Paste image from clipboard** *(Notes tab only)*: chevron row; calls `navigator.clipboard.read()` for the first `image/*` item, converts it to a `File`, and routes it through the standard note media attachment flow (`stageMedia`).
-2. **Mark as sensitive** *(Notes & Polls)*: iOS pill toggle (`role="switch"`). When enabled, appends the NIP-36 tag `['content-warning', '']` to the event's `tags` array on publish (and scheduled publish), and resets to `false` on successful publish or Clear.
-3. **Proof of work** *(Notes & Polls — moved here from the toolbar)*: Shield icon + iOS pill toggle + live difficulty description (e.g. `20 bits · A few seconds, sometimes fifteen.`) + 4-column inline difficulty pills (`16`, `18`, `20`, `22`) revealed when toggled on. Automatically disabled with explanatory subtext when a schedule time is set (cannot mine a future-dated scheduled event client-side before handoff to a scheduler).
-4. **Schedule post** *(Notes & Polls — **unavailable in Sidecar until scheduling is built**)*:
+1. **Mark as sensitive** *(Notes & Polls)*: iOS pill toggle (`role="switch"`). When enabled, appends the NIP-36 tag `['content-warning', '']` to the event's `tags` array on publish (and scheduled publish), and resets to `false` on successful publish or Clear.
+2. **Proof of work** *(Notes & Polls — moved here from the toolbar)*: Shield icon + iOS pill toggle + live difficulty description (e.g. `20 bits · A few seconds, sometimes fifteen.`) + 4-column inline difficulty pills (`16`, `18`, `20`, `22`) revealed when toggled on. Automatically disabled with explanatory subtext when a schedule time is set (cannot mine a future-dated scheduled event client-side before handoff to a scheduler).
+3. **Schedule post** *(Notes & Polls — **unavailable in Sidecar until scheduling is built**)*:
    > **Sidecar launch note:** Scheduled posting is **not built in Sidecar yet**. Keep this row **hidden / unavailable** in Sidecar (gated behind a host capability / feature flag such as `schedule: false` or omitted when no scheduler service is supplied) until Sidecar's scheduling backend and UI are ready to launch. Do not render a dead or stubbed row in production Sidecar.
    - **Reserved slot & target behavior (once enabled):** sits between **Proof of work** and **Send countdown** as a chevron row drilling into an inline Schedule sub-view with:
      - `datetime-local` picker bounded by the host's min/max schedule window
      - Quick preset buttons (`In 1 hour`, `Tomorrow 9 AM`)
      - `Clear` + `Save` actions
      - While scheduled: primary submit button reads **`Schedule`** (instead of `Post`), `sendDelay` countdown is skipped, and `pow` is disabled. Resets after successful schedule or Clear.
-5. **Send countdown** *(Notes — moved here from the toolbar)*: iOS pill toggle + summary subtext (`Wait 10s before sending`) + 4-column inline duration pills (`5s`, `10s`, `15s`, `30s`) backed by the existing account countdown preference.
+4. **Send countdown** *(Notes — moved here from the toolbar)*: iOS pill toggle + summary subtext (`Wait 10s before sending`) + 4-column inline duration pills (`5s`, `10s`, `15s`, `30s`) backed by the existing account countdown preference.
 ---
 
 ## 4. Floating footer & mobile chrome alignment
 
 If not already aligned in Sidecar's full-page / narrow-panel composer:
-- **Docked footer**: remove the redundant character counter from the floating bar; use a compact circular `×` button for Cancel/Close beside Post; keep the chevron-down button to jump to the toolbar/bottom on shorter viewports.
-- **Drafts view**: ensure the post-type selector stays hidden while Saved drafts is open (already landed in Sidecar `#845`).
+- **Docked footer**: remove the redundant character counter from the floating bar while keeping `Post` flush-right (`.compose-dock.is-docked #compose-post { margin-inline-start: auto; }`, since `#compose-count` previously acted as the flex spacer); use a compact circular `×` button for Cancel/Close beside Post where applicable; keep the chevron-down button to jump to the toolbar/bottom on shorter viewports.
+- **More options popover scroll**: on desktop (`> 640px`), reposition the anchored popover on page/container scroll (ignoring scrolls inside the popover list itself) and auto-close it if the `•••` trigger scrolls out of the viewport or behind the docked Post bar.
+- **Drafts view (pre-existing Sidecar extension leaks to fix everywhere)**: opening **Saved drafts** from any composer tab must hide *all* active-composer chrome, not just the note editor and post-type selector (`#845`):
+  - **Poll form leak**: `compose.js` `showTab('drafts')` omitted `pollEditor.wrap` from `.drafts-away` and `styles.css` omitted `.poll-editor` from `.compose-sheet:has(#compose-drafts-pane:not(.hidden))`, leaving the entire Poll editor visible below `Back to composer`.
+  - **Inline offer / error / status leaks**: `styles.css` omitted `.http-row` (`longform.js` `"Use https"` prompt), `#compose-err`, and `#compose-status` from `.compose-sheet:has(#compose-drafts-pane:not(.hidden))`, allowing active alerts/offers from the draft behind to leak under Saved drafts.
+  - **Stale docked bar**: `showTab()` did not call `placeDock()`, so when `list.style.minHeight` preserved sheet height (preventing `ResizeObserver` from firing), `.compose-dock.is-docked` could remain floating over Saved drafts. Call `placeDock()` inside `showTab()`.
+  - **`+ New draft` from Article/Recipe**: `longform.js`'s `#compose-drafts-pane` click handler only switched `setMode('note', { keepList: true })` for `.saved-draft-open` rows and not `.compose-drafts-new`, causing `+ New draft` from Article/Recipe to return to the long-form tab instead of the new Note.
 - **Dev reply-to test field** *(where present)*: keep collapsible by default (`34px` collapsed row) with concise hint copy (`"Paste a kind 1 note ID."`).
 
 ---
@@ -130,9 +134,11 @@ If not already aligned in Sidecar's full-page / narrow-panel composer:
 - [ ] `.lf-form .lf-title` uses boxed `22px` (desktop) / `20px` (mobile) styling with visible `1px` border, `10px` radius, `10px 14px` padding, and focus ring on both Recipes and Articles.
 - [ ] Cover picker on Recipes & Articles uses plain upload instructions, click/drop on both empty zone and filled `1.91:1` cover, `.is-uploading` stripes, and `"Or paste an image URL"` disclosure.
 - [ ] Main toolbar icon row is consolidated to `[Media] [GIF] [Emoji] [Relays]` on the left (`[Emoji] [Relays]` on Polls) and `•••` flush right; standalone PoW (hammer) and Send countdown (timer) buttons are removed from the toolbar.
-- [ ] `•••` popup menu (popover on desktop `> 640px`, bottom sheet on narrow/mobile `<= 640px`) houses `Paste image from clipboard`, `Mark as sensitive`, `Proof of work` (with inline `16/18/20/22` pills), `Send countdown` (with inline `5s/10s/15s/30s` pills), and reserves row #4 for `Schedule post`.
+- [ ] `•••` popup menu (popover on desktop `> 640px`, bottom sheet on narrow/mobile `<= 640px`) houses `Mark as sensitive`, `Proof of work` (with inline `16/18/20/22` pills), `Send countdown` (with inline `5s/10s/15s/30s` pills), and reserves row #3 for `Schedule post`. Desktop popover tracks `•••` on scroll and closes if `•••` scrolls out of view or behind the docked bar.
 - [ ] Active modifiers light the dot on `•••` and render removable status chips (`PoW 20b ×`, `Sensitive (NSFW) ×`, etc.) above the icon row.
 - [ ] `Schedule post` stays **hidden/unavailable in Sidecar** (feature-gated off) until Sidecar's scheduled-posting feature is built and ready to launch.
 - [ ] `Mark as sensitive` emits `['content-warning', '']` (NIP-36) on published kind 1 / poll events and resets after publish/clear.
 - [ ] When scheduling is enabled by a host, `Proof of work` disables cleanly while a schedule time is set.
+- [ ] Docked footer hides `#compose-count` while keeping `#compose-post` flush-right on desktop and mobile.
+- [ ] Saved drafts hides all active composer chrome from Note, Poll, Article, and Recipe tabs (`.lf-mode-row`, `.lf-form`, `.poll-editor`, `#compose-opt-chips`, `.http-row`, `#compose-err`, `#compose-status`), immediately undocks `.compose-dock`, and `+ New draft` from Article/Recipe switches cleanly back to Note mode.
 - [ ] Run `editor-matrix` conformance suite before and after with zero regressions.
