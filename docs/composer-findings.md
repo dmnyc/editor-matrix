@@ -36,6 +36,8 @@ to say so.
 | [A draft keeps one d for its whole life](#one-draft-one-d) | ✅ | ✅ | ✅ in testing; it minted a new d on every dismiss | ? |
 | [A draft deleted in another app is gone here too](#deleted-in-another-app) | ❌ the local copy keeps its mark | ✅ in testing | — lists the relays fresh; ✅ in testing for its autosave | ? |
 | [Every draft on the relays is read](#every-draft-on-the-relays-is-read) | ✅ | ✅ in testing | ◐ one page of 200, write relays only | ? |
+| [The drafts list can be narrowed to one kind](#the-drafts-list-filters-by-kind) | ❌ articles and recipes apart, no filters | ✅ in testing | ? | ? |
+| [A draft too old for relays stays where it is](#a-draft-too-old-for-relays) | — sends only when asked | ✅ in testing | ? | ? |
 | [Where drafts are written and blanked](#where-drafts-are-written-and-blanked) (proposed) | ◐ blanks its own on the private list only | ◐ falls back to the write relays, then defaults | ❌ no private list | ? |
 
 ## The caret after deleting everything
@@ -785,6 +787,62 @@ relay time out: the others are still read.
 **Where it stands.** Sidecar: `queryDraftWraps` in `composer-core.js`. Zap Cooking web (in
 testing): `queryDraftWraps` in `createDraftSync`, `src/lib/composerDrafts.ts`. Zap Cooking iOS
 reads one page of 200 across its top write relays in one query (`DraftsViewModel.loadDrafts`).
+
+## The drafts list filters by kind
+
+One list holds notes, polls, recipes, articles and replies. A few old articles are enough to push
+the note someone came back for below the fold.
+
+**The rule.**
+
+- **One row of buttons above the list, each with its count:** All, Notes, Recipes, Articles (in the
+  app's own word for them: "Reads" in Zap Cooking) and Replies. Polls count as notes.
+- **Every kind is there, at zero too.** A kind left out because it has no drafts reads as a filter
+  the app forgot, or as drafts gone missing. Choosing an empty one says so ("No recipe drafts.").
+  Replies may be left out while there are none where reply drafts are not read from relays.
+- **It opens on All, every time.** A filter left on, or one picked from the tab being written in,
+  reads as drafts gone missing.
+- **The headings stay.** "In this browser" and "On your relays" still divide what is shown, and the
+  filter applies to both. The count on the drafts button is every draft, filtered or not.
+- **For assistive technology** the row is a labeled group, the chosen button says it is pressed
+  (`aria-pressed`), and choosing one keeps the keyboard focus on it when the list is redrawn.
+
+- **Drafts that could not be opened are counted.** A signer that refuses leaves a draft out of the
+  list, so the list says how many, and a sync the person asks for asks the signer again at once.
+
+**Check.** With two articles and a recipe: All 3, Notes 0, Recipes 1, Articles 2. Choose Articles, close
+the list and open it: all three are back. Choose Recipes and delete the only one: the list says there
+are no recipe drafts. Refuse to open a note draft: the list says one could not be opened.
+
+**Where it stands.** Zap Cooking web (in testing): `draftsFilterRow` in `src/lib/sidecar/mount.ts`,
+run by `src/lib/sidecar/mountUploads.test.ts`; its `/drafts` page has the same filters, but always
+shows all of them. Sidecar lists articles and recipes under their own heading and has no filters. Its
+relay part is read only when asked, so there a count covers what has been read so far.
+
+## A draft too old for relays
+
+A draft sent to relays carries an expiration (90 days in Sidecar and Zap Cooking), but the copy in
+the browser has none. Months later the relays have let go of it and the browser has not. Zap Cooking
+then showed two things that were not so: a mark saying the draft was about to go to the relays, when
+nothing was going to send it, and, on a later sync, old articles and recipes uploaded again for
+another 90 days.
+
+**The rules.**
+
+- **The mark says what is known.** On relays, changed since, or in this browser only. Until relays
+  have answered, it does not claim to know. No answer at all is not "none".
+- **Opening the list may ask, and never sends.** Which drafts relays have can be read from the tags
+  and dates of their wraps, with nothing decrypted.
+- **A sync does not bring back what expired.** A local draft that relays do not have, last changed
+  longer ago than relays keep one, stays where it is until it is edited or saved again.
+
+**Check.** Keep an article last changed 100 days ago, with no relay copy, beside one that has a copy.
+Open the list: the old one is in this browser only. Sync: it is not uploaded. Edit it and sync: it is.
+
+**Where it stands.** Zap Cooking web (in testing): `checkUploadedArticles` and `syncDraftsFromRemote`
+in `src/components/reads/articleDraftStore.ts` for articles, and `toUpload` in `src/lib/draftStore.ts`
+for recipes, each run by its store's tests. Sidecar sends a draft only when Save to relays is tapped,
+so nothing is uploaded again by itself.
 
 ## Where drafts are written and blanked
 
