@@ -113,6 +113,7 @@ Previously, the compose toolbar placed Proof of work (the hammer button with its
      - `Clear` + `Save` actions
      - While scheduled: primary submit button reads **`Schedule`** (instead of `Post`), `sendDelay` countdown is skipped, and `pow` is disabled. Resets after successful schedule or Clear.
 4. **Send countdown** *(Notes — moved here from the toolbar)*: iOS pill toggle + summary subtext (`Wait 10s before sending`) + 4-column inline duration pills (`5s`, `10s`, `15s`, `30s`) backed by the existing account countdown preference.
+   - **Show the wait beside Post.** With the control inside `•••`, nothing on screen says a countdown is on until Post is pressed, and it is on by default. Put a clock and the seconds (`10s`) just left of `#compose-post`, docked or not, shown only where Post will count down (hidden when it is off, when a schedule time is set, and on Article and Recipe). Muted text, no accent chip, no `•••` dot, and no `×`, because it is a saved setting and not a choice for this post. Pressing it opens the `•••` menu, anchored to the indicator. Sidecar's ring review replaces the composer, so there is no swap with Cancel to build.
 ---
 
 ## 4. Floating footer & mobile chrome alignment
@@ -136,6 +137,7 @@ If not already aligned in Sidecar's full-page / narrow-panel composer:
 - [ ] Main toolbar icon row is consolidated to `[Media] [GIF] [Emoji] [Relays]` on the left (`[Emoji] [Relays]` on Polls) and `•••` flush right; standalone PoW (hammer) and Send countdown (timer) buttons are removed from the toolbar.
 - [ ] `•••` popup menu (popover on desktop `> 640px`, bottom sheet on narrow/mobile `<= 640px`) houses `Mark as sensitive`, `Proof of work` (with inline `16/18/20/22` pills), `Send countdown` (with inline `5s/10s/15s/30s` pills), and reserves row #3 for `Schedule post`. Desktop popover tracks `•••` on scroll and closes if `•••` scrolls out of view or behind the docked bar.
 - [ ] Active modifiers light the dot on `•••` and render removable status chips (`PoW 20b ×`, `Sensitive (NSFW) ×`, etc.) above the icon row.
+- [ ] A muted clock and seconds (`10s`) sits left of Post whenever pressing it will start the send countdown, hides when it won't, updates with the setting, and opens `•••` when pressed.
 - [ ] `Schedule post` stays **hidden/unavailable in Sidecar** (feature-gated off) until Sidecar's scheduled-posting feature is built and ready to launch.
 - [ ] `Mark as sensitive` emits `['content-warning', '']` (NIP-36) on published kind 1 / poll events and resets after publish/clear.
 - [ ] When scheduling is enabled by a host, `Proof of work` disables cleanly while a schedule time is set.

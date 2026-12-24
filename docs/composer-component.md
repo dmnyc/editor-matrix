@@ -195,6 +195,14 @@ on; an app turns on what fits its use.
   one chance to read it and cancel. It applies to notes: staged pictures upload before the
   countdown starts so the review shows the links it will carry, and articles and recipes always
   review without one.
+  Say so before Post is pressed: a clock and the seconds ("10s") just left of Post, wherever
+  pressing it will start a wait, and nothing where it won't (countdown off, a schedule time set,
+  a reply when replies are left out, articles and recipes). Without it the first sign of a
+  countdown is that Post didn't send. It is quiet text, not one of the accent chips, lights no
+  dot on `•••`, and has no ×: chips are choices for this one post, while this is a saved setting,
+  and an × would turn it off for every later post. Pressing it opens `•••` at Send countdown's
+  controls, anchored to itself, since `•••` can be scrolled away while the footer is docked. In
+  `bar` style Cancel takes its place while the countdown runs.
 - `countdownStyle` [`ring`] (needs `sendDelay`): how the countdown is drawn. Two styles, the same
   behavior. `ring` (Sidecar on the desktop) shows a ring counting down with Cancel and Post now
   beside it. `bar` (the Zap Cooking monocomposer and Sidecar on iOS) turns the Post button into
