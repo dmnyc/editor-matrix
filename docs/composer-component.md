@@ -94,7 +94,8 @@ on; an app turns on what fits its use.
   pins to the top of it, over the editor, keeping its place so the note does not move.
 - `dock` [on in a composer whose page scrolls]: while the footer's place is below the window,
   the footer floats at the bottom of it on one row (the attachments as small pictures, tap to
-  reach the full-size strip; a chevron-down button to jump to the tools and bottom on shorter
+  reach the full-size strip, whole ones only: when some don't fit, the last that does is dimmed
+  under a "+N" for the rest; a chevron-down button to jump to the tools and bottom on shorter
   viewports; a compact circular `×` close/cancel control; Post — without a redundant character
   counter crowding narrow screens), the error line above them, drawn with the card's own
   corners, borders and surface (frosted where blur is available and reduced transparency isn't
