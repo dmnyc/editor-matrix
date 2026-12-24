@@ -179,8 +179,8 @@ on; an app turns on what fits its use.
   uncluttered on the left (`Media`, `GIF`, `Emoji`, `Relays`) while housing secondary publish
   options inside one sheet: **Mark as sensitive**
   (`nsfw`, NIP-36), **Proof of work** (toggle + inline difficulty pills, automatically
-  disabled when a schedule time is set), **Schedule post** (chevron drilling into a date/time
-  picker with quick presets), and **Send countdown** (toggle + duration pills). Active options
+  disabled when a schedule time is set), and **Schedule post** (chevron drilling into a date/time
+  picker with quick presets). The send countdown is not in it: see `sendDelay`. Active options
   light a dot on `•••` and render removable status chips above the toolbar.
 - `nsfw` [off]: marks a note or poll as sensitive, appending the NIP-36 `['content-warning', '']`
   tag to the signed event and resetting after publish or clear.
@@ -195,14 +195,14 @@ on; an app turns on what fits its use.
   one chance to read it and cancel. It applies to notes: staged pictures upload before the
   countdown starts so the review shows the links it will carry, and articles and recipes always
   review without one.
-  Say so before Post is pressed: a clock and the seconds ("10s") just left of Post, wherever
-  pressing it will start a wait, and nothing where it won't (countdown off, a schedule time set,
-  a reply when replies are left out, articles and recipes). Without it the first sign of a
-  countdown is that Post didn't send. It is quiet text, not one of the accent chips, lights no
-  dot on `•••`, and has no ×: chips are choices for this one post, while this is a saved setting,
-  and an × would turn it off for every later post. Pressing it opens `•••` at Send countdown's
-  controls, anchored to itself, since `•••` can be scrolled away while the footer is docked. In
-  `bar` style Cancel takes its place while the countdown runs.
+  Its control is a button of its own just left of Post, not a row in `•••`: a clock and the
+  seconds ("10s") when pressing Post will start a wait, the clock alone when the countdown is
+  off, so there is always a way to turn it on. Without it the first sign of a countdown is that
+  Post didn't send. Pressing it opens only this setting (toggle + duration pills), anchored to
+  the button. It is quiet text, not one of the accent chips, and lights no dot on `•••`: chips
+  are choices for this one post, while this is a saved setting. It is hidden when a schedule time
+  is set and on articles and recipes, which never wait. In a reply it shows and sets whether
+  replies wait. In `bar` style Cancel takes its place while the countdown runs.
 - `countdownStyle` [`ring`] (needs `sendDelay`): how the countdown is drawn. Two styles, the same
   behavior. `ring` (Sidecar on the desktop) shows a ring counting down with Cancel and Post now
   beside it. `bar` (the Zap Cooking monocomposer and Sidecar on iOS) turns the Post button into
