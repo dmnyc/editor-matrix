@@ -126,6 +126,7 @@ Move **Send countdown** out of `•••`. It is on by default, and inside the 
 ## 4. Floating footer & mobile chrome alignment
 
 If not already aligned in Sidecar's full-page / narrow-panel composer:
+- **Post width**: half of its row, the same in the open composer and in the docked bar (`flex: 0 0 50%; min-width: max-content;`). Below 375px wide, 44%, so one docked thumbnail still fits beside the countdown.
 - **Docked footer**: remove the redundant character counter from the floating bar while keeping `Post` flush-right (`.compose-dock.is-docked #compose-post { margin-inline-start: auto; }`, since `#compose-count` previously acted as the flex spacer); use a compact circular `×` button for Cancel/Close beside Post where applicable; keep the chevron-down button to jump to the toolbar/bottom on shorter viewports.
 - **More options popover scroll**: on desktop (`> 640px`), reposition the anchored popover on page/container scroll (ignoring scrolls inside the popover list itself) and auto-close it if the `•••` trigger scrolls out of the viewport or behind the docked Post bar.
 - **Drafts view (pre-existing Sidecar extension leaks to fix everywhere)**: opening **Saved drafts** from any composer tab must hide *all* active-composer chrome, not just the note editor and post-type selector (`#845`):
@@ -148,6 +149,7 @@ If not already aligned in Sidecar's full-page / narrow-panel composer:
 - [ ] `Schedule post` stays **hidden/unavailable in Sidecar** (feature-gated off) until Sidecar's scheduled-posting feature is built and ready to launch.
 - [ ] `Mark as sensitive` emits `['content-warning', '']` (NIP-36) on published kind 1 / poll events and resets after publish/clear.
 - [ ] When scheduling is enabled by a host, `Proof of work` disables cleanly while a schedule time is set.
+- [ ] Post is half the width of its row, docked or not (44% below 375px).
 - [ ] Docked footer hides `#compose-count` while keeping `#compose-post` flush-right on desktop and mobile.
 - [ ] Saved drafts hides all active composer chrome from Note, Poll, Article, and Recipe tabs (`.lf-mode-row`, `.lf-form`, `.poll-editor`, `#compose-opt-chips`, `.http-row`, `#compose-err`, `#compose-status`), immediately undocks `.compose-dock`, and `+ New draft` from Article/Recipe switches cleanly back to Note mode.
 - [ ] Run `editor-matrix` conformance suite before and after with zero regressions.
