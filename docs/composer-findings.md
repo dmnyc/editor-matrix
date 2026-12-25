@@ -454,9 +454,8 @@ hides Remove poll.
 
 ## Scheduling
 
-Not planned for Sidecar. It may come later, possibly as part of a paid version. Written
-down here because Zap Cooking ships it, and the rules it settled on are what any composer
-that adds it would need.
+Not planned for Sidecar. Written down here because Zap Cooking ships it, and the rules it
+settled on are what any composer that adds it would need.
 
 A note can be given a time to go out. The composer signs it then, for that time, and hands
 it to a scheduler that publishes it when the time comes. Nothing is published at the moment
