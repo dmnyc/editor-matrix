@@ -174,21 +174,26 @@ on; an app turns on what fits its use.
   encrypted empty draft, or a NIP-09 kind 5) is removed here unless edited since. Every draft on
   the relays is read: each relay on its own, paged, without `#k`.
 - `relayDrafts` [off]: NIP-37 drafts on the user's private relays, explicit, never automatic.
-- `moreOptions` [off]: an iOS-aligned `•••` overflow menu anchored flush right in the compose
-  toolbar (rendering as a grabber-handle bottom sheet with dim backdrop on narrow viewports
+- `moreOptions` [off]: an iOS-aligned `•••` overflow menu, the last of the compose toolbar's
+  buttons (rendering as a grabber-handle bottom sheet with dim backdrop on narrow viewports
   `<= 640px`, and an anchored popover above `•••` on desktop). Keeps primary creation tools
   uncluttered on the left (`Media`, `GIF`, `Emoji`, `Relays`) while housing secondary publish
   options inside one sheet: **Mark as sensitive**
   (`nsfw`, NIP-36), **Proof of work** (toggle + inline difficulty pills, automatically
   disabled when a schedule time is set), and **Schedule post** (chevron drilling into a date/time
   picker with quick presets). The send countdown is not in it: see `sendDelay`. Active options
-  light a dot on `•••` and render removable status chips above the toolbar.
+  light a dot on `•••` and render removable status chips at the end of the toolbar's own row.
+  The row does not grow to hold them: chips that don't fit drop their label and keep an icon and
+  `×`, then the icon alone, with the label kept as the accessible name. An icon on its own opens
+  its setting, where it can be turned off. Only a very narrow screen (about 320px) with two or
+  more chips wraps.
 - `nsfw` [off]: marks a note or poll as sensitive, appending the NIP-36 `['content-warning', '']`
   tag to the signed event and resetting after publish or clear.
 - `schedule` [off]: schedules a note or poll for future publication when the host supplies a
   scheduler service (changing the primary CTA to `Schedule`, skipping `sendDelay`, disabling
-  `pow` while a schedule time is active, and supporting dry-run mode). Remains hidden inside
-  `moreOptions` on hosts that have not built scheduled posting yet (such as Sidecar today).
+  `pow` while a schedule time is active, and supporting dry-run mode). Skipping the countdown is
+  for that post only: clearing the time brings it back, and the saved setting never
+  changes. Remains hidden inside `moreOptions` on hosts that have not built scheduled posting yet (such as Sidecar today).
 - `pow` [off]: proof of work, cancellable (automatically disabled while `schedule` is active).
 - `sendDelay` [on]: the review countdown before an irreversible publish. Optional, but
   recommended: a published kind 1 note is effectively permanent, since a delete request (NIP-09)
@@ -202,7 +207,8 @@ on; an app turns on what fits its use.
   Post didn't send. Pressing it opens only this setting (toggle + duration pills), anchored to
   the button. It is quiet text, not one of the accent chips, and lights no dot on `•••`: chips
   are choices for this one post, while this is a saved setting. It is hidden when a schedule time
-  is set and on articles and recipes, which never wait. In a reply it shows and sets whether
+  is set (and returns, with the setting as it was, when the time is cleared) and on articles and
+  recipes, which never wait. In a reply it shows and sets whether
   replies wait. In `bar` style Cancel takes its place while the countdown runs.
 - `countdownStyle` [`ring`] (needs `sendDelay`): how the countdown is drawn. Two styles, the same
   behavior. `ring` (Sidecar on the desktop) shows a ring counting down with Cancel and Post now

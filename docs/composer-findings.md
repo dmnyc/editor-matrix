@@ -469,6 +469,9 @@ of signing.
   miner or the publish queue, and a note whose time was cleared is an ordinary post.
 - **A time beats proof of work.** Mining re-stamps `created_at` as it runs, which would undo
   the time, so a note with a time is never mined, whatever the proof-of-work setting says.
+- **No countdown.** A scheduled post can still be changed or canceled until its time, so it
+  skips the send countdown, and the countdown's button is hidden while a time is set. Clearing
+  the time brings both back. The saved countdown setting is never changed by scheduling.
 - **Signed for the time.** `created_at` is the publish time, not the moment of signing.
 - **Bounds.** The picker offers nothing sooner than 5 minutes or later than 90 days. At the
   moment of submitting, the time only has to be 3 minutes off, so someone who picked "in 5
@@ -481,7 +484,9 @@ of signing.
   original cannot be removed, the person is told to cancel it.
 
 **Check.** Schedule a note for 6 minutes out: nothing is published; at the time it appears,
-with that `created_at`. Turn proof of work on and schedule: no nonce tag. Schedule a poll set
+with that `created_at`. Turn proof of work on and schedule: no nonce tag. With the
+send countdown on, set a time: the countdown button goes, and Schedule sends at once with no
+wait. Clear the time: the button is back with the same seconds, and Post waits. Schedule a poll set
 to run a day: its `endsAt` is a day after the publish time. Reschedule a scheduled post and
 press Post now: refused, nothing published.
 
@@ -490,7 +495,7 @@ at the time, so it would need a scheduler service to hold signed events, as Zap 
 `/api/schedule` does; and since the events are signed ahead, the service only holds
 them, never keys. Zap Cooking's rules live in `src/lib/composerSchedule.ts`
 (`composerSubmitRoute`, `pickerBounds`, `pollCloseForSchedule`, `ReschedulingTarget`), used by
-its old note composer. Its new composer (`src/lib/sidecar/mount.ts`) does not schedule yet.
+both its old note composer and its new one (`src/lib/sidecar/mount.ts`).
 
 ## Post and the attachments stay in sight
 

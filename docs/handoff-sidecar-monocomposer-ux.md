@@ -95,29 +95,30 @@ Previously, the compose toolbar placed Proof of work (the hammer button with its
 **Consolidate the icon row to this exact structure:**
 - **Left group (primary creation tools only):** compact `42×38px` icon buttons for **`Media`**, **`GIF`**, **`Emoji`**, and **`Relays`** on Notes (and **`Emoji`**, **`Relays`** on Polls).
   - **Remove** the standalone **Proof of work (hammer)** button and standalone **Send countdown (timer)** button/popover from the main icon row. The countdown moves beside Post (below).
-- **Right edge:** a single **`•••`** (`More options`) button (`margin-inline-start: auto`) with a small accent indicator dot in its top-right corner whenever any secondary publish modifier (NSFW, PoW, or Schedule) is active.
-- **Active status chips above the icon row (`.mono-opt-chips`):** whenever **Proof of work** (e.g. `PoW 20b ×` with shield icon), **Sensitive (NSFW)**, or a **scheduled time** is active, render a compact removable pill chip directly above the icon row so active modifiers stay visible and one-tap clearable after the popup closes.
+- **Last button:** a single **`•••`** (`More options`) button, right after the others, with a small accent indicator dot in its top-right corner whenever any secondary publish modifier (NSFW, PoW, or Schedule) is active.
+- **Active status chips at the end of the icon row (`.mono-opt-chips`):** whenever **Proof of work** (e.g. `PoW 20b ×` with the pickaxe icon), **Sensitive (NSFW)**, or a **scheduled time** is active, render a compact removable pill chip in the icon row itself, at its right end, so active modifiers stay visible after the popup closes.
+  - **Narrow screens:** the row keeps its one line. Chips that don't fit fold to the icon and `×`, then to the icon alone (`28×28px`, pressing it opens that setting), with the label kept as the accessible name. Recount on resize and whenever a chip comes or goes. Only at about 320px, with two or more chips, does the row wrap.
 
 ### Responsive presentation
-- **Desktop (`> 640px`):** anchored popup menu (`width: 352px`) positioned directly above the flush-right `•••` button with a `More options` header and `×` close button, dismissing on Escape or outside click.
+- **Desktop (`> 640px`):** anchored popup menu (`width: 352px`) positioned directly above the `•••` button with a `More options` header and `×` close button, dismissing on Escape or outside click.
 - **Mobile / narrow panel (`<= 640px`):** fixed full-width bottom sheet with dim backdrop, top grabber handle (`36×4px`), `More options` header, and full-width touch rows (`min-height: 48px`) with iOS-style pill switches (`44×26px`).
 
 ### Menu rows (in order)
 1. **Mark as sensitive** *(Notes & Polls)*: iOS pill toggle (`role="switch"`). When enabled, appends the NIP-36 tag `['content-warning', '']` to the event's `tags` array on publish (and scheduled publish), and resets to `false` on successful publish or Clear.
-2. **Proof of work** *(Notes & Polls — moved here from the toolbar)*: Shield icon + iOS pill toggle + live difficulty description (e.g. `20 bits · A few seconds, sometimes fifteen.`) + 4-column inline difficulty pills (`16`, `18`, `20`, `22`) revealed when toggled on. Automatically disabled with explanatory subtext when a schedule time is set (cannot mine a future-dated scheduled event client-side before handoff to a scheduler).
+2. **Proof of work** *(Notes & Polls — moved here from the toolbar)*: Pickaxe icon + iOS pill toggle + live difficulty description (e.g. `20 bits · A few seconds, sometimes fifteen.`) + 4-column inline difficulty pills (`16`, `18`, `20`, `22`) revealed when toggled on. Automatically disabled with explanatory subtext when a schedule time is set (cannot mine a future-dated scheduled event client-side before handoff to a scheduler).
 3. **Schedule post** *(Notes & Polls — **unavailable in Sidecar until scheduling is built**)*:
    > **Sidecar launch note:** Scheduled posting is **not built in Sidecar yet**. Keep this row **hidden / unavailable** in Sidecar (gated behind a host capability / feature flag such as `schedule: false` or omitted when no scheduler service is supplied) until Sidecar's scheduling backend and UI are ready to launch. Do not render a dead or stubbed row in production Sidecar.
    - **Reserved slot & target behavior (once enabled):** sits after **Proof of work** as a chevron row drilling into an inline Schedule sub-view with:
      - `datetime-local` picker bounded by the host's min/max schedule window
      - Quick preset buttons (`In 1 hour`, `Tomorrow 9 AM`)
      - `Clear` + `Save` actions
-     - While scheduled: primary submit button reads **`Schedule`** (instead of `Post`), `sendDelay` countdown is skipped, and `pow` is disabled. Resets after successful schedule or Clear.
+     - While scheduled: primary submit button reads **`Schedule`** (instead of `Post`), `sendDelay` countdown is skipped, and `pow` is disabled. Resets after successful schedule or Clear. The skip is for that post only: clearing the time brings the countdown back, and the saved countdown setting is never written.
 
 ### Send countdown: its own button beside Post
 Move **Send countdown** out of `•••`. It is on by default, and inside the menu nothing on screen says so until Post is pressed and doesn't send.
 - **Button:** a clock and the seconds (`10s`) just left of `#compose-post`, docked or not. Muted text, no accent chip, no `•••` dot, no `×`: it is a saved setting and not a choice for this post.
 - **Off:** the clock alone. It stays on screen, because it is the only control in the composer that turns the countdown back on.
-- **Hidden:** when a schedule time is set, and on Article and Recipe, which never wait.
+- **Hidden:** while a schedule time is set (clearing it brings the button back, with the setting unchanged), and on Article and Recipe, which never wait.
 - **Pressed:** opens only this setting, anchored to the button (bottom sheet at `<= 640px`): iOS pill toggle, summary subtext (`You have 10 seconds to cancel.`), and 4-column duration pills (`5s`, `10s`, `15s`, `30s`), backed by the existing account countdown preference. Opening it closes `•••`, and the other way around.
 - Sidecar's ring review replaces the composer, so there is no swap with Cancel to build.
 
@@ -143,10 +144,10 @@ If not already aligned in Sidecar's full-page / narrow-panel composer:
 
 - [ ] `.lf-form .lf-title` uses boxed `22px` (desktop) / `20px` (mobile) styling with visible `1px` border, `10px` radius, `10px 14px` padding, and focus ring on both Recipes and Articles.
 - [ ] Cover picker on Recipes & Articles uses plain upload instructions, click/drop on both empty zone and filled `1.91:1` cover, `.is-uploading` stripes, and `"Or paste an image URL"` disclosure.
-- [ ] Main toolbar icon row is consolidated to `[Media] [GIF] [Emoji] [Relays]` on the left (`[Emoji] [Relays]` on Polls) and `•••` flush right; standalone PoW (hammer) and Send countdown (timer) buttons are removed from the toolbar.
+- [ ] Main toolbar icon row is consolidated to `[Media] [GIF] [Emoji] [Relays]` on the left (`[Emoji] [Relays]` on Polls) followed by `•••`; standalone PoW (hammer) and Send countdown (timer) buttons are removed from the toolbar.
 - [ ] `•••` popup menu (popover on desktop `> 640px`, bottom sheet on narrow/mobile `<= 640px`) houses `Mark as sensitive`, `Proof of work` (with inline `16/18/20/22` pills), and reserves row #3 for `Schedule post`. Desktop popover tracks `•••` on scroll and closes if `•••` scrolls out of view or behind the docked bar.
-- [ ] Active modifiers light the dot on `•••` and render removable status chips (`PoW 20b ×`, `Sensitive (NSFW) ×`, etc.) above the icon row.
-- [ ] Send countdown is a muted button left of Post (clock + `10s` when on, clock alone when off) that opens only its own toggle and `5s/10s/15s/30s` pills. It is not in `•••`, and is hidden when a schedule time is set and on Article and Recipe.
+- [ ] Active modifiers light the dot on `•••` and render removable status chips (`PoW 20b ×`, `Sensitive (NSFW) ×`, etc.) at the end of the icon row, folding to icons when they don't fit instead of adding a line.
+- [ ] Send countdown is a muted button left of Post (clock + `10s` when on, clock alone when off) that opens only its own toggle and `5s/10s/15s/30s` pills. It is not in `•••`, and is hidden on Article and Recipe and while a schedule time is set, returning unchanged when the time is cleared.
 - [ ] `Schedule post` stays **hidden/unavailable in Sidecar** (feature-gated off) until Sidecar's scheduled-posting feature is built and ready to launch.
 - [ ] `Mark as sensitive` emits `['content-warning', '']` (NIP-36) on published kind 1 / poll events and resets after publish/clear.
 - [ ] When scheduling is enabled by a host, `Proof of work` disables cleanly while a schedule time is set.
