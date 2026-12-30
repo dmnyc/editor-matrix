@@ -130,6 +130,10 @@ on; an app turns on what fits its use.
 - `replies` [on]: reply threading tags (NIP-10 for notes, NIP-22 for comments), carrying relay
   hints and author pubkeys on root and parent tags; the reply header links the note being
   answered to its thread in the posting account's client.
+- `replyQuoteSwitch` [on, needs `replies` and `quotes`]: "Quote instead" under the post being
+  answered and "Reply instead" under the one being quoted turn one into the other, with
+  everything written so far. See
+  [Switching between a reply and a quote](composer-findings.md#switching-between-a-reply-and-a-quote).
 - `polls` [off]: poll editor and tags, kept in its own draft slot separate from the note
   draft so switching between Note and Poll never mixes them.
 - `longform` [off]: articles (kind 30023) with Write and Preview. A picture pasted, dropped or

@@ -37,6 +37,7 @@ to say so.
 | [A draft deleted in another app is gone here too](#deleted-in-another-app) | ❌ the local copy keeps its mark | ✅ in testing | — lists the relays fresh; ✅ in testing for its autosave | ? |
 | [Every draft on the relays is read](#every-draft-on-the-relays-is-read) | ✅ | ✅ in testing | ◐ one page of 200, write relays only | ? |
 | [Where drafts are written and blanked](#where-drafts-are-written-and-blanked) (proposed) | ◐ blanks its own on the private list only | ◐ falls back to the write relays, then defaults | ❌ no private list | ? |
+| [A reply can become a quote, and a quote a reply](#switching-between-a-reply-and-a-quote) | ✅ in testing | ❌ planned, kinds 1 and 1111 | ? | ? |
 
 ## The caret after deleting everything
 
@@ -263,7 +264,9 @@ cell away and says why.
 
 **Where it stands.** Sidecar now stages note pictures in the strip immediately so each one
 already holds its cell; while Post or "Upload media now" uploads it, that thumbnail carries the
-moving stripes and its row (and the folded attachments line) reads "Uploading…". Videos still
+moving stripes and its row (and the folded attachments line) reads "Uploading…". The stripes
+keep to the picture's lower third, so it can still be seen; Zap Cooking's cover all of it, and
+are to match. A button's stripes cover the whole button, which has no picture to hide. Videos still
 upload on add and stripe the add button (`is-uploading`). Zap Cooking's composer adds a
 placeholder cell per file as well (`uploadingCell` in `src/lib/sidecar/mount.ts`), and Post
 waits until every upload is done.
@@ -816,3 +819,28 @@ list it writes to the account's outbox relays, and failing those to its own defa
 (`getPrivateRelays` in `src/lib/nip37DraftService.ts`); its cache is per account in testing
 (`fix/composer-draft-sync`). Zap Cooking iOS has no private list support: it reads, writes and
 blanks on its top write relays only.
+
+## Switching between a reply and a quote
+
+Someone starts a reply and decides it should be a quote, or the other way around. Without a
+switch they copy the text, lose the pictures and start again.
+
+**The rule.**
+
+- "Quote instead" sits under the post being answered, "Reply instead" under the one being
+  quoted, at the end of the row that holds More.
+- It is offered on any quote that can be answered, a pasted one too, once the post itself has
+  loaded. A quote that can't be loaded has no switch, but is still quoted. Sidecar offers it for
+  anything people post, and not for the records apps keep. Zap Cooking: kinds 1 and 1111 only.
+- **Hidden while a reply holds a pasted quote.** The post being answered would take the pasted
+  one's place. It comes back when that quote is removed.
+- The text, the pictures (those not uploaded yet too), their alt text and the content warning stay.
+- The draft moves; it isn't copied. A draft already saved where it is going is set aside in Saved
+  drafts, never written over. A switch before anything is written leaves no draft.
+- A quote that becomes a reply is tagged as any reply is, with the thread's root read from the
+  post it answers (NIP-10 or NIP-22), not with that post as the root.
+
+**Check.** Write a reply with a picture and a content warning, tap Quote instead, then Reply
+instead: nothing is lost, and Saved drafts has one draft at most. Then paste a note into the
+reply: the switch goes. Remove it: the switch is back. Sidecar's tests:
+`test/reply-quote-switch.test.js` and `test/quote-with-sidecar.browser.test.js`.
