@@ -1,6 +1,14 @@
 # Handoff: Recipes & Reads boxed title + cover media port, and iOS-aligned `•••` More options menu (`sidecar` / `sidecar-ios`)
 
-**Status:** implemented, browser-verified (desktop `1280×860` + mobile `390×844`), and deployed in Zap Cooking Monocomposer (`dmnyc/zapcooking#15`, commits `69f189ba`, `fb33bf45`, `00ed2603`, `3c795297`, `449bc934`, 2026-12-19); ready to pick up upstream in `sidecar` (and keep aligned with `sidecar-ios`).
+**Status:** done in the Sidecar extension, checked against its `main` at `6def0063` (2026-12-29). Kept as the record of what was asked for and why. The boxed title, cover controls, `•••` menu, sensitive tag and pills came in with sidecar #868, the countdown button with #918, the whole docked thumbnails with #919, and the one-line pills with #920. `sidecar-ios` has not been checked against this list.
+
+**Where Sidecar differs from what is written below:**
+- The countdown offers `5/10/15/25/30` seconds, not `5/10/15/30`. The full-size composer counts down along a line; only the side panel uses the ring (#931).
+- Post is half its row up to 220px wide.
+- The icon row has no Relays button.
+- The side panel's `•••` has one more row, which opens the full-size composer for polls, articles and recipes.
+- Schedule post is not built, and none is planned. The row appears only when a host supplies a scheduler, so nobody sees it.
+
 **Reference implementation (Zap Cooking):**
 - `src/lib/sidecar/mount.ts` (`.mono-lf-title`, `.mono-lf-cover-*`, `coverPicker()`, Reads inline `uploadInlineImage()`, `.mono-more-*` bottom sheet / popover, `.mono-opt-chips`, NIP-36 `content-warning` tag, scheduling wire-up, docked footer chevron & circular `×`)
 - Spec updates in `editor-matrix` (`docs/composer-component.md`, `README.md` gallery)
@@ -9,20 +17,20 @@
 
 ## Why this handoff exists
 
-During live review of the standalone Monocomposer against iOS and desktop usage, two groups of UX polish and feature gaps surfaced that apply directly to Sidecar's shared composer shell and long-form (`longform.js` / `styles.css`) panes:
+During live review of the standalone Monocomposer against iOS and desktop usage, two groups of UX polish and feature gaps surfaced that applied directly to Sidecar's shared composer shell and long-form (`longform.js` / `styles.css`) panes:
 
 1. **Recipes & Reads title tightness and cover media port:**
    - The `Recipe name` / `Article title` input felt visually tight and lacked a clear box outline (`26px`–`32px`, `padding: 4px 0`, bottom-rule only).
    - Cover upload copy and affordances need to be immediately intuitive (no internal placeholder wording), wired to the shared `uploadMedia` port on both Recipes and Reads, and consistent with inline image upload in Reads.
 2. **iOS-aligned `•••` ("More options") overflow menu & missing publish flags:**
    - Primary creation actions (`Media`, `GIF`, `Emoji`, `Relays`) belong cleanly on the left while secondary publish modifiers (**Mark as sensitive / NSFW**, **Proof of work**, **Schedule post**) collapse into a single flush-right `•••` menu — rendered as a grabber-handle bottom sheet on mobile (`<= 640px`) and an anchored popover on desktop (`> 640px`).
-   - **Mark as sensitive (NIP-36 `['content-warning', '']`)** and **Schedule post** were missing from the shared toolbar surface.
+   - **Mark as sensitive (NIP-36 `['content-warning', '']`)** and **Schedule post** were missing from the shared toolbar surface. (Sidecar now has the first.)
 
 ---
 
 ## 1. Recipes & Reads: boxed title input (`.lf-title`)
 
-In `sidecar/styles.css`, `.lf-form .lf-title` currently uses `font-size: 26px; padding: 4px 0; border: none; border-bottom: 1px solid var(--border); background: none;` (and Monocomposer had `32px`).
+When this was written, `.lf-form .lf-title` in `sidecar/styles.css` used `font-size: 26px; padding: 4px 0; border: none; border-bottom: 1px solid var(--border); background: none;` (and Monocomposer had `32px`).
 
 **Update `.lf-title` on both Recipes and Articles/Reads** so the font size breathes comfortably inside a visible input box outline matching the rest of the form:
 
@@ -63,7 +71,9 @@ In `sidecar/styles.css`, `.lf-form .lf-title` currently uses `font-size: 26px; p
 
 ## 2. Recipes & Reads: intuitive cover media port (`uploadMedia`)
 
-Sidecar's `longform.js` already has `imagePicker(...)` + `.lf-drop` / `.lf-cover`; ensure both Sidecar and any consumer embedding the composer share these exact UX details:
+A Read has one cover image. **A recipe has up to ten photos, and the first is its cover**: any other can be made the cover, each has its own alt text and remove, and the picker goes away at ten. Zap Cooking draws a recipe's photos as equal tiles with a `Cover` badge; Sidecar draws the cover large, as described here, with the rest in a strip under it.
+
+Sidecar's `imagePicker(...)` in `longform.js` (`.lf-drop` / `.lf-cover`) follows these details:
 
 - **Empty dropzone copy & affordance (`.lf-drop`):**
   - Icon tile (`Image` icon) on the left + two-line copy stack on the right:
@@ -75,7 +85,7 @@ Sidecar's `longform.js` already has `imagePicker(...)` + `.lf-drop` / `.lf-cover
 - **Paste-URL fallback disclosure (`.lf-disclose`):**
   - Single-line link button directly under the dropzone: **`Or paste an image URL`**.
   - Reveals an inline `type="url"` input (`https://…`) + **`Use link`** button (validating `^https?://\S+$`, submitting on `Enter`).
-- **Filled cover preview (`.lf-cover`):**
+- **Filled cover preview (`.lf-cover`; Reads in both apps, Recipes in Sidecar):**
   - Full-width **`aspect-ratio: 1.91 / 1`**, `border-radius: 12px`, `object-fit: cover`.
   - Bottom-left frosted pill badge: `Cover photo` (Recipes) / `Cover image` (Reads).
   - Top-right frosted pill controls: **`Replace`** (re-opens file picker) and circular **`×`** remove button.
@@ -126,12 +136,12 @@ Move **Send countdown** out of `•••`. It is on by default, and inside the 
 
 ## 4. Floating footer & mobile chrome alignment
 
-If not already aligned in Sidecar's full-page / narrow-panel composer:
+For the full-page and narrow-panel composer:
 - **Post width**: half of its row, the same in the open composer and in the docked bar (`flex: 0 0 50%; min-width: max-content;`). Below 375px wide, 44%, so one docked thumbnail still fits beside the countdown.
 - **Docked thumbnails**: show whole ones only, never a cut-off one and no sideways scroll. When some don't fit, the last that does is dimmed under a `+N` counting the rest (one picture and `+3` on a 390px phone with four). Recount when the room changes: on resize, on docking, and as Cancel replaces the countdown.
 - **Docked footer**: remove the redundant character counter from the floating bar while keeping `Post` flush-right (`.compose-dock.is-docked #compose-post { margin-inline-start: auto; }`, since `#compose-count` previously acted as the flex spacer); use a compact circular `×` button for Cancel/Close beside Post where applicable; keep the chevron-down button to jump to the toolbar/bottom on shorter viewports.
 - **More options popover scroll**: on desktop (`> 640px`), reposition the anchored popover on page/container scroll (ignoring scrolls inside the popover list itself) and auto-close it if the `•••` trigger scrolls out of the viewport or behind the docked Post bar.
-- **Drafts view (pre-existing Sidecar extension leaks to fix everywhere)**: opening **Saved drafts** from any composer tab must hide *all* active-composer chrome, not just the note editor and post-type selector (`#845`):
+- **Drafts view (leaks the Sidecar extension had, since fixed)**: opening **Saved drafts** from any composer tab must hide *all* active-composer chrome, not just the note editor and post-type selector (`#845`):
   - **Poll form leak**: `compose.js` `showTab('drafts')` omitted `pollEditor.wrap` from `.drafts-away` and `styles.css` omitted `.poll-editor` from `.compose-sheet:has(#compose-drafts-pane:not(.hidden))`, leaving the entire Poll editor visible below `Back to composer`.
   - **Inline offer / error / status leaks**: `styles.css` omitted `.http-row` (`longform.js` `"Use https"` prompt), `#compose-err`, and `#compose-status` from `.compose-sheet:has(#compose-drafts-pane:not(.hidden))`, allowing active alerts/offers from the draft behind to leak under Saved drafts.
   - **Stale docked bar**: `showTab()` did not call `placeDock()`, so when `list.style.minHeight` preserved sheet height (preventing `ResizeObserver` from firing), `.compose-dock.is-docked` could remain floating over Saved drafts. Call `placeDock()` inside `showTab()`.
@@ -142,17 +152,17 @@ If not already aligned in Sidecar's full-page / narrow-panel composer:
 
 ## Acceptance checklist for Sidecar adoption
 
-- [ ] `.lf-form .lf-title` uses boxed `22px` (desktop) / `20px` (mobile) styling with visible `1px` border, `10px` radius, `10px 14px` padding, and focus ring on both Recipes and Articles.
-- [ ] Cover picker on Recipes & Articles uses plain upload instructions, click/drop on both empty zone and filled `1.91:1` cover, `.is-uploading` stripes, and `"Or paste an image URL"` disclosure.
-- [ ] Main toolbar icon row is consolidated to `[Media] [GIF] [Emoji] [Relays]` on the left (`[Emoji] [Relays]` on Polls) followed by `•••`; standalone PoW (hammer) and Send countdown (timer) buttons are removed from the toolbar.
-- [ ] `•••` popup menu (popover on desktop `> 640px`, bottom sheet on narrow/mobile `<= 640px`) houses `Mark as sensitive`, `Proof of work` (with inline `16/18/20/22` pills), and reserves row #3 for `Schedule post`. Desktop popover tracks `•••` on scroll and closes if `•••` scrolls out of view or behind the docked bar.
-- [ ] Active modifiers light the dot on `•••` and render removable status chips (`PoW 20b ×`, `Sensitive (NSFW) ×`, etc.) at the end of the icon row, folding to icons when they don't fit instead of adding a line.
-- [ ] Send countdown is a muted button left of Post (clock + `10s` when on, clock alone when off) that opens only its own toggle and `5s/10s/15s/30s` pills. It is not in `•••`, and is hidden on Article and Recipe and while a schedule time is set, returning unchanged when the time is cleared.
-- [ ] `Schedule post` stays **hidden/unavailable in Sidecar** (feature-gated off) until Sidecar's scheduled-posting feature is built and ready to launch.
-- [ ] `Mark as sensitive` emits `['content-warning', '']` (NIP-36) on published kind 1 / poll events and resets after publish/clear.
-- [ ] When scheduling is enabled by a host, `Proof of work` disables cleanly while a schedule time is set.
-- [ ] Post is half the width of its row, docked or not (44% below 375px).
-- [ ] Docked thumbnails are never cut off; the last one that fits shows `+N` when others don't.
-- [ ] Docked footer hides `#compose-count` while keeping `#compose-post` flush-right on desktop and mobile.
-- [ ] Saved drafts hides all active composer chrome from Note, Poll, Article, and Recipe tabs (`.lf-mode-row`, `.lf-form`, `.poll-editor`, `#compose-opt-chips`, `.http-row`, `#compose-err`, `#compose-status`), immediately undocks `.compose-dock`, and `+ New draft` from Article/Recipe switches cleanly back to Note mode.
-- [ ] Run `editor-matrix` conformance suite before and after with zero regressions.
+- [x] `.lf-form .lf-title` uses boxed `22px` (desktop) / `20px` (mobile) styling with visible `1px` border, `10px` radius, `10px 14px` padding, and focus ring on both Recipes and Articles.
+- [x] Cover picker on Recipes & Articles (up to ten photos on a recipe, the first the cover) uses plain upload instructions, click/drop on both empty zone and filled `1.91:1` cover, `.is-uploading` stripes, and `"Or paste an image URL"` disclosure.
+- [x] Main toolbar icon row is consolidated to `[Media] [GIF] [Emoji]` on the left (`[Emoji]` on Polls; no Relays button in Sidecar) followed by `•••`; standalone PoW (hammer) and Send countdown (timer) buttons are removed from the toolbar.
+- [x] `•••` popup menu (popover on desktop `> 640px`, bottom sheet on narrow/mobile `<= 640px`) houses `Mark as sensitive`, `Proof of work` (with inline `16/18/20/22` pills), and reserves row #3 for `Schedule post`. Desktop popover tracks `•••` on scroll and closes if `•••` scrolls out of view or behind the docked bar.
+- [x] Active modifiers light the dot on `•••` and render removable status chips (`PoW 20b ×`, `Sensitive (NSFW) ×`, etc.) at the end of the icon row, folding to icons when they don't fit instead of adding a line.
+- [x] Send countdown is a muted button left of Post (clock + `10s` when on, clock alone when off) that opens only its own toggle and `5s/10s/15s/25s/30s` pills. It is not in `•••`, and is hidden on Article and Recipe and while a schedule time is set, returning unchanged when the time is cleared.
+- [x] `Schedule post` stays **hidden/unavailable in Sidecar** (feature-gated off) until Sidecar's scheduled-posting feature is built and ready to launch.
+- [x] `Mark as sensitive` emits `['content-warning', '']` (NIP-36) on published kind 1 / poll events and resets after publish/clear.
+- [x] When scheduling is enabled by a host, `Proof of work` disables cleanly while a schedule time is set.
+- [x] Post is half the width of its row, docked or not, up to 220px.
+- [x] Docked thumbnails are never cut off; the last one that fits shows `+N` when others don't.
+- [x] Docked footer hides `#compose-count` while keeping `#compose-post` flush-right on desktop and mobile.
+- [x] Saved drafts hides all active composer chrome from Note, Poll, Article, and Recipe tabs (`.lf-mode-row`, `.lf-form`, `.poll-editor`, `#compose-opt-chips`, `.http-row`, `#compose-err`, `#compose-status`), immediately undocks `.compose-dock`, and `+ New draft` from Article/Recipe switches cleanly back to Note mode.
+- [ ] Run `editor-matrix` conformance suite before and after with zero regressions. (No record of a run for this work.)

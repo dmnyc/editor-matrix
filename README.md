@@ -45,7 +45,8 @@ Sidecar's composer on the desktop, in Chrome: the full-size tab, and the side pa
 The Zap Cooking monocomposer has its own section below, and the countdown section also shows
 Sidecar on iOS, whose composer uses the bar. Editing itself is behavior rather than a picture, so these show what is built on
 top of it.
-The screenshots use test accounts and photos from Unsplash, credited below.
+The screenshots use test accounts and photos from Unsplash, credited below. Most of the Sidecar ones are
+taken by a script, so they can be [retaken](scripts/gallery/README.md) when its composer changes.
 
 ### Everyday composing
 
@@ -60,16 +61,27 @@ On in a plain note composer.
 <tr><td valign="top" width="33%"><img src="docs/gallery/sidecar/panel-saved-drafts.webp" alt="Side panel: drafts" width="300"><br><b>Side panel: drafts</b><br>Drafts in this browser and drafts on the account's relays, listed under their own headings.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/panel-check-my-note.webp" alt="Side panel: Check my note" width="300"><br><b>Side panel: Check my note</b><br>After posting, which relays serve the note back and which do not, in words.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/panel-compose-menu.webp" alt="Side panel: compose button" width="300"><br><b>Side panel: compose button</b><br>One button offers a note, saved drafts (with a count), a reply to the post on the page, or a comment on the page.</td></tr>
 </table>
 
-### Send countdown: ring or bar
+### Send countdown: ring, line or bar
 
 The review countdown is optional but recommended. A published kind 1 note is effectively
 permanent, since a delete request only asks relays and clients to drop it, so the countdown is
-the one chance to read the note and cancel. It can be drawn as a ring or as a bar; the behavior
-is the same.
+the one chance to read the note and cancel. It can be drawn as a ring, a line or a bar; the
+behavior is the same. On the desktop its setting is
+the clock just left of Post.
 
 <table>
-<tr><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-send-countdown.webp" alt="Ring: Sidecar on the desktop" width="300"><br><b>Ring: Sidecar on the desktop</b><br>Post shows the whole note for review with a ring counting down, and Cancel or Post now.</td><td valign="top" width="33%"><img src="docs/gallery/zapcooking-web/countdown-bar.webp" alt="Bar: Zap Cooking monocomposer" width="300"><br><b>Bar: Zap Cooking monocomposer</b><br>The Post button becomes a bar that fills as the seconds run ("Post now (19s)"; press it to skip the wait), with a round red Cancel button (an X in a circle) beside it.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar-ios/countdown-bar.webp" alt="Bar: Sidecar on iOS" width="300"><br><b>Bar: Sidecar on iOS</b><br>The same bar on the phone, beside the round red Cancel button, with the note's preview in view.</td></tr>
-<tr><td valign="top" width="33%"><img src="docs/gallery/zapcooking-web/post-idle.webp" alt="Before posting" width="300"><br><b>Before posting</b><br>No countdown running: Post is half the width of its row, and the clock beside it says a 10 second wait will start.</td><td valign="top" width="33%"><img src="docs/gallery/zapcooking-web/countdown-settings.webp" alt="Countdown setting" width="300"><br><b>Countdown setting</b><br>Pressing the clock beside Post opens only this setting: a switch and the length presets.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar-ios/countdown-setting.webp" alt="Countdown setting on iOS" width="300"><br><b>Countdown setting on iOS</b><br>The same setting in the iOS app: a switch and 5, 10, 15, 25 and 30 second presets.</td></tr>
+<tr>
+<td valign="top" width="33%"><img src="docs/gallery/sidecar/panel-send-countdown.webp" alt="Ring: Sidecar's side panel" width="300"><br><b>Ring: Sidecar's side panel</b><br>The panel is narrow, so the seconds sit in a ring under the note, with Post now and Cancel below it.</td>
+<td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-send-countdown.webp" alt="Line: Sidecar full size" width="300"><br><b>Line: Sidecar full size</b><br>Post shows the whole note for review. The seconds lead a line that runs down, with Cancel and Post now at its end.</td>
+<td valign="top" width="33%"><img src="docs/gallery/zapcooking-web/countdown-bar.webp" alt="Bar: Zap Cooking monocomposer" width="300"><br><b>Bar: Zap Cooking monocomposer</b><br>The Post button becomes a bar that fills as the seconds run ("Post now (19s)"; press it to skip the wait), with a round red Cancel button (an X in a circle) beside it.</td></tr>
+<tr>
+<td valign="top" width="33%"><img src="docs/gallery/zapcooking-web/post-idle.webp" alt="Before posting" width="300"><br><b>Before posting</b><br>No countdown running: Post is half the width of its row, and the clock beside it says a 10 second wait will start.</td>
+<td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-countdown-setting.webp" alt="Countdown setting: Sidecar" width="300"><br><b>Countdown setting: Sidecar</b><br>Pressing the clock beside Post opens only this setting: a switch and 5, 10, 15, 25 and 30 second presets.</td>
+<td valign="top" width="33%"><img src="docs/gallery/zapcooking-web/countdown-settings.webp" alt="Countdown setting: Zap Cooking" width="300"><br><b>Countdown setting: Zap Cooking</b><br>Pressing the clock beside Post opens only this setting: a switch and the length presets.</td></tr>
+<tr>
+<td valign="top" width="33%"><img src="docs/gallery/sidecar-ios/countdown-bar.webp" alt="Bar: Sidecar on iOS" width="300"><br><b>Bar: Sidecar on iOS</b><br>The same bar on the phone, beside the round red Cancel button, with the note's preview in view.</td>
+<td valign="top" width="33%"><img src="docs/gallery/sidecar-ios/countdown-setting.webp" alt="Countdown setting on iOS" width="300"><br><b>Countdown setting on iOS</b><br>The same setting in the iOS app: a switch and 5, 10, 15, 25 and 30 second presets.</td>
+<td></td></tr>
 </table>
 
 ### Optional add-ons
@@ -80,9 +92,9 @@ sit here, never in the core.
 <table>
 <tr><td valign="top" width="33%"><img src="docs/gallery/sidecar/memeify-text.webp" alt="Memeify: text" width="300"><br><b>Memeify: text</b><br>Draggable, resizable caption text on a picture, with font, size, caps, alignment and ink color.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/memeify-crop.webp" alt="Memeify: crop and rotate" width="300"><br><b>Memeify: crop and rotate</b><br>Aspect presets (Free, 1:1, 4:5, 16:9 and more) over a rule-of-thirds grid, rotation, and the resulting pixel size.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/memeify-size.webp" alt="Memeify: size and format" width="300"><br><b>Memeify: size and format</b><br>Output width, format (Auto, WebP, JPEG, PNG) and quality, with a live before and after file size.</td></tr>
 <tr><td valign="top" width="33%"><img src="docs/gallery/sidecar/memeify-link.webp" alt="Memeify: a picture that is only a link" width="300"><br><b>Memeify: a picture that is only a link</b><br>A pasted image link gets the Memeify button, in the thumbnail and in the attachments list. The picture is fetched only when you open it.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-poll.webp" alt="Polls" width="300"><br><b>Polls</b><br>The text becomes the question, with numbered choices, a multiple-choice option, a duration, and a note about clients that cannot show polls.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-proof-of-work.webp" alt="Proof of work" width="300"><br><b>Proof of work</b><br>With 22 bits set, Post mines a nonce in the background, shows bits, elapsed time and the best result so far, and offers Stop mining.</td></tr>
-<tr><td valign="top" width="33%"><img src="docs/gallery/sidecar/memeify-adjust.webp" alt="Memeify: adjust" width="300"><br><b>Memeify: adjust</b><br>B&amp;W, Sepia and Invert, with four sepia styles and a strength slider. Brightness, contrast and the other sliders fold away under one row.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-more-options.webp" alt="More options" width="300"><br><b>More options</b><br>The ••• button holds Mark as sensitive (NIP-36), Proof of work and Send countdown.</td><td></td></tr>
+<tr><td valign="top" width="33%"><img src="docs/gallery/sidecar/memeify-adjust.webp" alt="Memeify: adjust" width="300"><br><b>Memeify: adjust</b><br>B&amp;W, Sepia and Invert, with four sepia styles and a strength slider. Brightness, contrast and the other sliders fold away under one row.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/compose-more-options.webp" alt="More options" width="300"><br><b>More options</b><br>The ••• button holds Mark as sensitive (NIP-36) and Proof of work. The send countdown is not one of them: it is the clock beside Post.</td><td></td></tr>
 <tr><td valign="top" width="33%"><img src="docs/gallery/sidecar/article-form.webp" alt="Articles: the form" width="300"><br><b>Articles: the form</b><br>A title, cover image, summary, topics, a markdown toolbar and body, with word count and reading time.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/article-topics-paste.webp" alt="Articles: pasted topics" width="300"><br><b>Articles: pasted topics</b><br>A list pasted with commas and line breaks becomes one topic chip per item.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/article-preview.webp" alt="Articles: preview" width="300"><br><b>Articles: preview</b><br>The article as it will read, with title, cover, summary, headings, lists and quotes.</td></tr>
-<tr><td valign="top" width="33%"><img src="docs/gallery/sidecar/recipe-form-top.webp" alt="Recipes: title and photos" width="300"><br><b>Recipes: title and photos</b><br>A title, a cover photo with Cover and ALT badges, a picker for more photos, and a summary.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/recipe-form-lists.webp" alt="Recipes: lists and notes" width="300"><br><b>Recipes: lists and notes</b><br>Ingredients and directions are editable lists with drag handles, move up, edit and remove, followed by chef's notes and categories.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/recipe-preview.webp" alt="Recipes: preview" width="300"><br><b>Recipes: preview</b><br>The recipe drawn from what will be published: cover, summary, category, notes, details, ingredients and directions.</td></tr>
+<tr><td valign="top" width="33%"><img src="docs/gallery/sidecar/recipe-form-top.webp" alt="Recipes: title and photos" width="300"><br><b>Recipes: title and photos</b><br>A boxed title and up to ten photos. The first is the cover, drawn large, with ALT, Replace and remove.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/recipe-form-lists.webp" alt="Recipes: lists and notes" width="300"><br><b>Recipes: lists and notes</b><br>Ingredients and directions are editable lists with drag handles, move up, edit and remove, followed by chef's notes and categories.</td><td valign="top" width="33%"><img src="docs/gallery/sidecar/recipe-preview.webp" alt="Recipes: preview" width="300"><br><b>Recipes: preview</b><br>The recipe drawn from what will be published: cover, summary, category, notes, details, ingredients and directions.</td></tr>
 </table>
 
 <table>
@@ -187,7 +199,7 @@ it does, builds them to the spec so they behave the same everywhere.
 | Lightning invoice cards in previews | [docs/lightning-invoice-spec.md](docs/lightning-invoice-spec.md) | on |
 | Recipe composer | [recipes/](recipes/README.md) | off |
 | Polls, long-form articles, proof of work, NIP-37 relay drafts, link cards, GIF search, account picker | [docs/composer-component.md](docs/composer-component.md#features-options) | off |
-| Mentions, drafts, media upload, quotes, replies, the review countdown (drawn as a ring or as a bar) | [docs/composer-component.md](docs/composer-component.md#features-options) | on in a plain note composer |
+| Mentions, drafts, media upload, quotes, replies, the review countdown (drawn as a ring, a line or a bar) | [docs/composer-component.md](docs/composer-component.md#features-options) | on in a plain note composer |
 
 The review countdown is optional but recommended. A published kind 1 note is effectively
 permanent: a delete request only asks relays and clients to drop it, and copies may already be

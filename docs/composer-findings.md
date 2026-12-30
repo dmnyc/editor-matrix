@@ -494,7 +494,7 @@ at the time, so it would need a scheduler service to hold signed events, as Zap 
 `/api/schedule` does; and since the events are signed ahead, the service only holds
 them, never keys. Zap Cooking's rules live in `src/lib/composerSchedule.ts`
 (`composerSubmitRoute`, `pickerBounds`, `pollCloseForSchedule`, `ReschedulingTarget`), used by
-both its old note composer and its new one (`src/lib/sidecar/mount.ts`).
+its composer (`src/lib/sidecar/mount.ts`) and by its scheduled posts page.
 
 ## Post and the attachments stay in sight
 

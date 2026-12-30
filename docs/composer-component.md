@@ -150,10 +150,14 @@ on; an app turns on what fits its use.
   Publish or Back to editor and no timer; `sendDelay` does not apply.
 - `recipes` [off]: the Zap Cooking recipe form and its markdown sections and tags. Shares the
   same boxed display title input (`22px` desktop / `20px` mobile, `1px` border, `10px` radius)
-  and interactive cover photo media picker (`uploadMedia`, click/drop upload, animated upload
-  stripes, paste-URL disclosure fallback, `1.91:1` cover preview with `Cover photo` badge,
-  Replace, and Remove) as `longform`, wired into recipe draft persistence and missing-field
-  validation.
+  as `longform`, and takes up to ten photos through the same `uploadMedia` port: click, drop
+  (several at once) or a pasted URL, with upload stripes while sending. The first photo is the
+  cover, marked as such, and any other can be made the cover. Each photo has its own alt text
+  and remove, and the picker goes away at ten. How the photos are drawn is the app's: Zap
+  Cooking web shows equal tiles with a `Cover` badge, a Cover button on the rest, and Memeify
+  on each; Sidecar draws the cover large at `1.91:1` with Replace and Remove, and the rest in a
+  strip under it. Photos are part of the recipe draft, and a recipe with none cannot be
+  published.
 
 **Before and after sending**
 - `accountPicker` [off]: choose which of the user's accounts posts (note, reply, comment,
@@ -211,8 +215,9 @@ on; an app turns on what fits its use.
   recipes, which never wait. In a reply it shows and sets whether
   replies wait. In `bar` style Cancel takes its place while the countdown runs.
 - `countdownStyle` [`ring`] (needs `sendDelay`): how the countdown is drawn. Two styles, the same
-  behavior. `ring` (Sidecar on the desktop) shows a ring counting down with Cancel and Post now
-  beside it. `bar` (the Zap Cooking monocomposer and Sidecar on iOS) turns the Post button into
+  behavior. `ring` (Sidecar on the desktop) replaces the composer with a review of the note, its
+  seconds, Cancel and Post now: the seconds sit in a ring in the narrow side panel, and lead a
+  line that runs down in the full-size composer. `bar` (the Zap Cooking monocomposer and Sidecar on iOS) turns the Post button into
   a wide bar that fills left to right as the seconds run ("Post now (Ns)"; pressing it skips the
   wait) with a round red Cancel button (an X in a circle) beside it. In `bar` style, the label
   must stay legible on both the unfilled track and the filled portion in light and dark themes
