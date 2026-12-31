@@ -38,7 +38,7 @@ to say so.
 | [Every draft on the relays is read](#every-draft-on-the-relays-is-read) | ✅ | ✅ in testing | ◐ one page of 200, write relays only | ? |
 | [Where drafts are written and blanked](#where-drafts-are-written-and-blanked) (proposed) | ◐ blanks its own on the private list only | ◐ falls back to the write relays, then defaults | ❌ no private list | ? |
 | [A reply can become a quote, and a quote a reply](#switching-between-a-reply-and-a-quote) | ✅ in testing | ❌ planned, kinds 1 and 1111 | ? | ? |
-| [Quotes and apostrophes curl as they are typed](#smart-quotes) | ❌ later | ❌ | — left to the keyboard, not tested | ❌ |
+| [Quotes and apostrophes curl as they are typed](#smart-quotes) | ❌ later | ❌ | — left to the keyboard, not tested | ◐ PR open, not tested on a phone |
 
 ## The caret after deleting everything
 
@@ -874,5 +874,6 @@ does, as each character is typed, with a switch in the interface settings, on by
 - **Articles and recipes** wait: a curly quote breaks a Markdown link title and HTML attributes.
 
 Scroop (Android) is the first to have it, tested on a phone, for notes and replies:
-`SmartQuotes.kt`, with the table above as its tests. Sidecar and Zap Cooking web share a composer, so it goes into
-Sidecar's and is copied over.
+`SmartQuotes.kt`, with the table above as its tests. Zap Cooking Android follows
+the same rules. Sidecar and Zap Cooking web share a composer, so it goes into Sidecar's and is copied
+over.
