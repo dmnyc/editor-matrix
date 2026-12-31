@@ -51,6 +51,9 @@ on; an app turns on what fits its use.
 - `codeBlocks` [on]: fenced code shown as a block, copyable.
 - `emoji` [on]: the emoji picker (searchable, skin tones).
 - `gif` [off]: GIF search (needs a GIF provider).
+- `smartQuotes` [on]: straight quotes and apostrophes curl as they are typed, with a switch in the
+  app's interface settings. Pasted text, links, code and measurements stay as they are. The rules are in
+  [composer-findings.md](composer-findings.md#smart-quotes).
 - `counter` [on]: the length meter.
 - `trackingTags` [on]: offers to strip tracking parameters from links, never does it
   unasked; the known-host list is shared data. The offer follows the text: a link edited or
