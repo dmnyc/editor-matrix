@@ -38,6 +38,7 @@ to say so.
 | [Every draft on the relays is read](#every-draft-on-the-relays-is-read) | ✅ | ✅ in testing | ◐ one page of 200, write relays only | ? |
 | [Where drafts are written and blanked](#where-drafts-are-written-and-blanked) (proposed) | ◐ blanks its own on the private list only | ◐ falls back to the write relays, then defaults | ❌ no private list | ? |
 | [A reply can become a quote, and a quote a reply](#switching-between-a-reply-and-a-quote) | ✅ in testing | ❌ planned, kinds 1 and 1111 | ? | ? |
+| [Quotes and apostrophes curl as they are typed](#smart-quotes) | ❌ later | ❌ | — left to the keyboard, not tested | ◐ PR open, not tested on a phone |
 
 ## The caret after deleting everything
 
@@ -844,3 +845,35 @@ switch they copy the text, lose the pictures and start again.
 instead: nothing is lost, and Saved drafts has one draft at most. Then paste a note into the
 reply: the switch goes. Remove it: the switch is back. Sidecar's tests:
 `test/reply-quote-switch.test.js` and `test/quote-with-sidecar.browser.test.js`.
+
+## Smart quotes
+
+The iOS keyboard turns `"hello"` into “hello” and `don't` into don’t (Settings → General →
+Keyboard → Smart Punctuation). Browsers and Android keyboards mostly don't, so the same person's
+notes read differently from one app to the next. Where the keyboard doesn't do it, the composer
+does, as each character is typed, with a switch in the interface settings, on by default.
+
+| Typed | Becomes | Rule |
+|---|---|---|
+| `"hello"`, `'hello'` | “hello”, ‘hello’ | Opening at the start of a line, or after a space, an opening bracket, a dash or another opening quote; closing anywhere else. |
+| `"*hi*"`, `*"hi"*` | “*hi*”, *“hi”* | Look past `*`, `_` and `~` for what comes before. |
+| `don't`, `dogs'` | don’t, dogs’ | After a letter it is an apostrophe. |
+| `'90s`, `1990's` | ’90s, 1990’s | Decided by the next character, so the mark is corrected once that is typed. |
+| `'til`, `'tis`, `'twas`, `'em`, `'cause`, `'n'` | ’til, ’tis, ’twas, ’em, ’cause, ’n’ | Known words that start with an apostrophe, corrected when the word ends. |
+| `9"`, `5'10"` | unchanged | After a digit it is a measurement, unless a quote is open on that line: “in 1999”. |
+| in a link, a `nostr:` reference, `` `code` `` or a fenced block | unchanged | It would break them. |
+
+- **Only typing.** Pasted and dropped text, quoted notes and saved drafts keep their quotes.
+- **Leave the keyboard's own curly quotes alone**, so the two never fight.
+- **Languages differ.** “ ” is wrong in German („ “), French (« ») and others. Where the app's
+  language doesn't use “ ”, change only the apostrophe.
+- **@ search ignores the kind of apostrophe**, or typing `@O’Brien` misses O'Brien.
+- **Undo (web)** gives the straight quote back first, and keeps it.
+- **Android keyboards send the word again** with each letter, straight quote included. Compare
+  with what was there and keep the curly one, or it flips back.
+- **Articles and recipes** wait: a curly quote breaks a Markdown link title and HTML attributes.
+
+Scroop (Android) is the first to have it, tested on a phone, for notes and replies:
+`SmartQuotes.kt`, with the table above as its tests. Zap Cooking Android follows
+the same rules. Sidecar and Zap Cooking web share a composer, so it goes into Sidecar's and is copied
+over.
